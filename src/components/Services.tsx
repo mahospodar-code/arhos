@@ -96,7 +96,7 @@ export default function Services() {
                 <Link
                   to={{ hash: '#kontakt' }}
                   state={{ typ: s.typ }}
-                  className="press group mt-auto inline-flex items-center gap-3 self-start font-disp text-[12.5px] uppercase tracking-[0.18em] hover:text-acc"
+                  className="hit press group mt-auto inline-flex items-center gap-3 self-start font-disp text-[12.5px] uppercase tracking-[0.18em] hover:text-acc"
                 >
                   {s.cta}
                   <Arrow className="transition-transform duration-200 ease-out group-hover:translate-x-1.5" />

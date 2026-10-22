@@ -201,7 +201,7 @@ export function LogoLink({
     <Link
       to="/"
       aria-label="ARHOS ateliér — domov"
-      className={className}
+      className={`hit ${className}`}
       onClick={(e) => {
         onClick?.();
         if (pathname !== '/') return;

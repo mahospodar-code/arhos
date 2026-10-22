@@ -74,6 +74,18 @@ select {
   @apply font-disp uppercase text-[11px] tracking-[0.28em] text-paper/60;
 }
 
+/* dotyková plocha aspoň 44 px na dotykových zariadeniach — vzhľad a layout ostávajú */
+@media (pointer: coarse) {
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 22px) -6px;
+  }
+}
+
 /* odozva na stlačenie — každý CTA prvok; dlhé podržanie neoznačí text ani nevyvolá menu */
 .press {
   user-select: none;

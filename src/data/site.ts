@@ -67,6 +67,6 @@ export const SITE = {
   facebook: 'https://www.facebook.com/profile.php?id=61589100601259',
   formspree: 'https://formspree.io/f/meerqgpr',
   cities: 'Michalovce · Košice · Bratislava',
-  // TODO pred zverejnením: obchodné meno, IČO a sídlo prevádzkovateľa (zobrazí sa na /ochrana-sukromia)
-  operator: 'ARHOS ateliér — [doplniť obchodné meno, IČO a sídlo]',
+  // TODO: doplniť obchodné meno, IČO a sídlo prevádzkovateľa (zobrazí sa na /ochrana-sukromia)
+  operator: 'ARHOS ateliér',
 };

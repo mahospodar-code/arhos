@@ -24,12 +24,12 @@ export default function Footer() {
           </div>
           <div className="col-span-6 md:col-span-3 md:col-start-6">
             <h4 className="label-paper mb-5">Menu</h4>
-            <ul className="space-y-3">
+            <ul className="space-y-1">
               {NAV.map((n) => (
                 <li key={n.hash}>
                   <a
                     href={`/#${n.hash}`}
-                    className="font-disp text-[14px] text-paper/75 transition-colors hover:text-acc"
+                    className="inline-block py-2.5 font-disp text-[14px] text-paper/75 transition-colors hover:text-acc"
                   >
                     {n.label}
                   </a>
@@ -39,24 +39,24 @@ export default function Footer() {
           </div>
           <div className="col-span-6 md:col-span-4 md:col-start-9">
             <h4 className="label-paper mb-5">Kontakt</h4>
-            <ul className="space-y-3 text-[14px] text-paper/75">
+            <ul className="space-y-1 text-[14px] text-paper/75">
               <li>
-                <a href={SITE.phoneHref} className="transition-colors hover:text-acc">
+                <a href={SITE.phoneHref} className="inline-block py-2.5 transition-colors hover:text-acc">
                   {SITE.phoneDisplay}
                 </a>
               </li>
               <li>
-                <a href={`mailto:${SITE.email}`} className="transition-colors hover:text-acc">
+                <a href={`mailto:${SITE.email}`} className="inline-block py-2.5 transition-colors hover:text-acc">
                   {SITE.email}
                 </a>
               </li>
-              <li className="text-paper/55">{SITE.cities}</li>
-              <li className="flex gap-6 pt-2">
+              <li className="py-2.5 text-paper/55">{SITE.cities}</li>
+              <li className="flex flex-wrap gap-x-6">
                 <a
                   href={SITE.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition-colors hover:text-acc"
+                  className="inline-block whitespace-nowrap py-2.5 transition-colors hover:text-acc"
                 >
                   Instagram ↗
                 </a>
@@ -64,7 +64,7 @@ export default function Footer() {
                   href={SITE.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition-colors hover:text-acc"
+                  className="inline-block whitespace-nowrap py-2.5 transition-colors hover:text-acc"
                 >
                   Facebook ↗
                 </a>
@@ -85,13 +85,13 @@ export default function Footer() {
             © 2026 ARHOS ateliér — všetky práva vyhradené
           </p>
           <div className="flex gap-6">
-            <Link to="/ochrana-sukromia" className="label-paper !tracking-[0.18em] transition-colors hover:!text-acc">
+            <Link to="/ochrana-sukromia" className="hit label-paper !tracking-[0.18em] transition-colors hover:!text-acc">
               Ochrana súkromia
             </Link>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
-              className="label-paper cursor-pointer !tracking-[0.18em] transition-colors hover:!text-acc"
+              className="hit label-paper cursor-pointer !tracking-[0.18em] transition-colors hover:!text-acc"
             >
               Nastavenia cookies
             </button>

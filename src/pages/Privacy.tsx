@@ -41,7 +41,7 @@ export default function Privacy() {
               {SITE.operator}
               <br />
               E-mail:{' '}
-              <a href={`mailto:${SITE.email}`} className="underline underline-offset-2">
+              <a href={`mailto:${SITE.email}`} className="hit underline underline-offset-2">
                 {SITE.email}
               </a>
               , telefón: {SITE.phoneDisplay}
@@ -72,7 +72,7 @@ export default function Privacy() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
-                className="cursor-pointer underline underline-offset-2 hover:text-acc"
+                className="hit cursor-pointer underline underline-offset-2 hover:text-acc"
               >
                 Zmeniť nastavenie súhlasu
               </button>

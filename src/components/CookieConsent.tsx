@@ -40,7 +40,7 @@ export default function CookieConsent() {
       <p className="text-[14px] leading-relaxed text-paper/85">
         Radi by sme merali návštevnosť cez Google Analytics, aby sme vedeli, čo na webe
         funguje. Bez vášho súhlasu nemeriame nič.{' '}
-        <Link to="/ochrana-sukromia" className="underline underline-offset-2 hover:text-acc">
+        <Link to="/ochrana-sukromia" className="hit underline underline-offset-2 hover:text-acc">
           Viac
         </Link>
       </p>

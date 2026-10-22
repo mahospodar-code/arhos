@@ -50,7 +50,7 @@ export default function ProjectPage() {
         {/* nad zlomom nič neodkrývame — nadpis, údaje aj hlavná fotka sú tu hneď */}
         <Link
           to="/#projekty"
-          className="label group inline-flex items-center gap-3 transition-colors hover:!text-acc"
+          className="hit label group inline-flex items-center gap-3 transition-colors hover:!text-acc"
         >
           <Arrow className="rotate-180 transition-transform duration-200 ease-out group-hover:-translate-x-1.5" />
           Všetky projekty

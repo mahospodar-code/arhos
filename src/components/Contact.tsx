@@ -145,7 +145,7 @@ export default function Contact() {
                   </div>
                   <p className="text-[12px] text-paper/55 md:col-span-2">
                     Údaje použijeme len na odpoveď na váš dopyt.{' '}
-                    <Link to="/ochrana-sukromia" className="underline underline-offset-2 hover:text-acc">
+                    <Link to="/ochrana-sukromia" className="hit underline underline-offset-2 hover:text-acc">
                       Ochrana súkromia
                     </Link>
                   </p>
@@ -159,13 +159,13 @@ export default function Contact() {
               <h3 className="label-paper">Radšej priamo?</h3>
               <a
                 href={SITE.phoneHref}
-                className="mt-5 block font-disp text-3xl tracking-tight transition-colors hover:text-acc"
+                className="hit mt-5 block font-disp text-3xl tracking-tight transition-colors hover:text-acc"
               >
                 {SITE.phoneDisplay}
               </a>
               <a
                 href={`mailto:${SITE.email}`}
-                className="mt-2 block text-paper/70 transition-colors hover:text-acc"
+                className="hit mt-2 block text-paper/70 transition-colors hover:text-acc"
               >
                 {SITE.email}
               </a>
@@ -193,7 +193,7 @@ export default function Contact() {
                   href={SITE.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="label-paper transition-colors hover:!text-acc"
+                  className="hit label-paper transition-colors hover:!text-acc"
                 >
                   Instagram ↗
                 </a>
@@ -201,7 +201,7 @@ export default function Contact() {
                   href={SITE.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="label-paper transition-colors hover:!text-acc"
+                  className="hit label-paper transition-colors hover:!text-acc"
                 >
                   Facebook ↗
                 </a>
