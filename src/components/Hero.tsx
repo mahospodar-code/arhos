@@ -1,82 +1,78 @@
-import { Reveal, CTALink, Container } from './ui';
-import { projects } from '../data/site';
+import { Link } from 'react-router-dom';
+import { CTALink, Container, Dimension, Reveal, useMorphNavigate } from './ui';
+import { areaLabel, cldFill, cover, featuredProject, withPlace } from '../data/site';
 
-const heroImg = projects[0].images[1].replace(
-  '/upload/',
-  '/upload/f_auto,q_auto,w_1000,ar_4:5,c_fill,g_south/',
-);
+const featured = featuredProject;
+// druhá fotka býva farebný záber exteriéru (titulná je ČB portrét); keď chýba, poslúži titulná
+const heroSrc = featured && (featured.images[1] ?? cover(featured));
 
+/** Hero je celý viditeľný hneď — žiadny reveal nad zlomom (LCP fotka nesmie čakať na observer). */
 export default function Hero() {
+  const morph = useMorphNavigate();
   return (
-    <section className="relative pt-[130px] pb-16 md:pt-[168px] md:pb-24">
+    <section className="relative pt-[120px] pb-4 md:pt-[150px] md:pb-8">
       <Container>
-        <div className="grid grid-cols-12 items-end gap-y-16 md:gap-x-10">
-          <div className="col-span-12 lg:col-span-7">
-            <Reveal>
-              <p className="label flex items-center gap-4">
-                <span className="inline-block h-px w-10 bg-acc" aria-hidden />
-                Architektonický ateliér — Michalovce · Košice · Bratislava
-              </p>
-            </Reveal>
-            <Reveal delay={90}>
-              <h1 className="mt-8 font-disp text-[clamp(2.85rem,7vw,6.6rem)] leading-[0.98] tracking-[-0.025em]">
-                Premyslené do detailu.
-                <br />Navrhnuté pre{' '}
-                <span className="serif-accent tracking-normal text-acc">ľahký život.</span>
-              </h1>
-            </Reveal>
-            <Reveal delay={180}>
-              <p className="mt-9 max-w-[52ch] text-[17px] leading-relaxed text-mut">
-                Racionálna architektúra a autentické interiéry — od prvej skice po kolaudáciu.
-                Bez katalógových kompromisov a bez improvizácie na stavbe.
-              </p>
-            </Reveal>
-            <Reveal delay={260}>
-              <div className="mt-11 flex flex-wrap items-center gap-4">
-                <CTALink to="#kontakt">Nezáväzná konzultácia</CTALink>
-                <CTALink to="#projekty" variant="ghost">
-                  Pozrieť projekty
-                </CTALink>
-              </div>
-              <p className="label mt-7 !tracking-[0.18em]">
-                Odpovieme do 24 hodín — a k ničomu vás to nezaväzuje
-              </p>
-            </Reveal>
-          </div>
+        <p className="label flex items-center gap-4">
+          <span className="inline-block h-px w-10 bg-ink/40" aria-hidden />
+          Architektonický ateliér — Michalovce · Košice · Bratislava
+        </p>
 
-          <div className="col-span-12 sm:col-span-10 sm:col-start-2 lg:col-span-5 lg:col-start-8">
-            <Reveal delay={220}>
-              <figure className="relative">
-                <span
-                  aria-hidden
-                  className="absolute -right-4 -bottom-4 h-full w-full border border-acc/60 md:-right-5 md:-bottom-5"
-                />
-                <img
-                  src={heroImg}
-                  alt="Rodinný dom HY v Michalovciach — návrh ateliéru ARHOS"
-                  width={1000}
-                  height={1250}
-                  fetchPriority="high"
-                  className="relative aspect-[4/5] w-full bg-paper2 object-cover"
-                />
-                <figcaption className="relative mt-5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="label">Rodinný dom HY — Michalovce</span>
-                    <span className="label">2026</span>
-                  </div>
-                  {/* kótovacia čiara ako na výkrese */}
-                  <div className="mt-3 flex items-center gap-2 text-ink/40" aria-hidden>
-                    <span className="h-3 w-px bg-current" />
-                    <span className="h-px flex-1 bg-current" />
-                    <span className="font-disp text-[10px] tracking-[0.25em]">190 M²</span>
-                    <span className="h-px flex-1 bg-current" />
-                    <span className="h-3 w-px bg-current" />
-                  </div>
-                </figcaption>
-              </figure>
-            </Reveal>
+        <div className="mt-8 grid grid-cols-12 items-end gap-y-10 md:gap-x-10">
+          <h1 className="col-span-12 font-disp text-[clamp(2.6rem,6vw,5.6rem)] leading-[0.98] tracking-[-0.025em] [text-wrap:balance] lg:col-span-8">
+            Premyslené do detailu. Navrhnuté pre{' '}
+            <span className="tracking-[-0.01em] text-acc">ľahký život.</span>
+          </h1>
+          <div className="col-span-12 lg:col-span-4">
+            <p className="max-w-[44ch] text-[16.5px] leading-relaxed text-mut">
+              Rodinné domy, interiéry a rekonštrukcie — od prvej skice po kolaudáciu. Bez
+              katalógových kompromisov a bez improvizácie na stavbe.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <CTALink to="#kontakt">Nezáväzná konzultácia</CTALink>
+              <CTALink to="#projekty" variant="ghost">
+                Pozrieť projekty
+              </CTALink>
+            </div>
+            <p className="label mt-5 !tracking-[0.18em]">Odpovieme do 24 hodín</p>
           </div>
         </div>
+
+        {featured && heroSrc && (
+          <Link
+            to={`/projekt/${featured.id}`}
+            onClick={(e) => morph(e, `/projekt/${featured.id}`)}
+            className="group mt-14 block md:mt-20"
+          >
+            <figure>
+              <div data-morph className="overflow-hidden bg-paper2">
+                <picture>
+                  <source media="(min-width: 768px)" srcSet={cldFill(heroSrc, 2000, '16:9')} />
+                  <img
+                    src={cldFill(heroSrc, 900, '4:5', 'south')}
+                    alt={`${withPlace(featured)} — návrh ateliéru ARHOS`}
+                    width={2000}
+                    height={1125}
+                    fetchPriority="high"
+                    className="aspect-[4/5] w-full object-cover transition-[scale] duration-600 ease-[ease] motion-safe:group-hover:scale-[1.02] md:aspect-[16/9]"
+                  />
+                </picture>
+              </div>
+              <Reveal>
+                <figcaption className="mt-5">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="label !tracking-[0.16em] transition-colors group-hover:!text-ink">
+                      {withPlace(featured)}
+                    </span>
+                    <span className="label shrink-0 tabular-nums">{featured.year}</span>
+                  </div>
+                  {areaLabel(featured) && (
+                    <Dimension value={areaLabel(featured)!} className="mt-3" />
+                  )}
+                </figcaption>
+              </Reveal>
+            </figure>
+          </Link>
+        )}
       </Container>
     </section>
   );

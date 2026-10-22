@@ -33,15 +33,23 @@ export default function Nav() {
 
   useEffect(() => setOpen(false), [pathname]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const href = (hash: string) => (home ? `#${hash}` : `/#${hash}`);
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+      style={{ viewTransitionName: 'site-header' }}
+      className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-colors duration-200 ${
         open
           ? 'bg-transparent text-paper'
           : scrolled
-            ? 'border-b border-line bg-paper/85 text-ink backdrop-blur-md'
+            ? 'material border-b border-line text-ink'
             : 'bg-transparent text-ink'
       }`}
     >
@@ -78,38 +86,41 @@ export default function Nav() {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-label={open ? 'Zavrieť menu' : 'Otvoriť menu'}
-          className="relative z-[60] flex h-11 w-11 cursor-pointer flex-col items-center justify-center gap-[7px] lg:hidden"
+          className="press relative z-[60] flex h-11 w-11 cursor-pointer flex-col items-center justify-center gap-[7px] lg:hidden"
         >
           <span
-            className={`block h-[2px] w-7 bg-current transition-transform duration-300 ${
+            className={`block h-[2px] w-7 bg-current transition-transform duration-250 ease-in-out ${
               open ? 'translate-y-[4.5px] rotate-45' : ''
             }`}
           />
           <span
-            className={`block h-[2px] w-7 bg-current transition-transform duration-300 ${
+            className={`block h-[2px] w-7 bg-current transition-transform duration-250 ease-in-out ${
               open ? '-translate-y-[4.5px] -rotate-45' : ''
             }`}
           />
         </button>
       </Container>
 
-      {/* mobilné menu */}
+      {/* mobilné menu — príchod 250 ms s kaskádou odkazov, odchod 150 ms bez nej */}
       <div
-        className={`fixed inset-0 z-40 flex flex-col bg-ink text-paper transition-opacity duration-300 lg:hidden ${
-          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        inert={!open}
+        className={`fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-ink text-paper transition-opacity ease-out lg:hidden ${
+          open ? 'opacity-100 duration-250' : 'pointer-events-none opacity-0 duration-150'
         }`}
       >
-        <Container className="flex h-full flex-col pt-[100px] pb-10">
+        <Container className="flex min-h-full flex-col pt-[calc(100px+env(safe-area-inset-top,0px))] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]">
           <nav className="flex flex-col gap-1" aria-label="Mobilná navigácia">
             {LINKS.map((l, i) => (
               <a
                 key={l.hash}
                 href={href(l.hash)}
                 onClick={() => setOpen(false)}
-                className="group flex items-baseline gap-4 border-b border-paper/10 py-5"
+                style={{ transitionDelay: open ? `${60 + i * 40}ms` : '0ms' }}
+                className={`group border-b border-paper/10 py-5 transition-[opacity,translate] duration-300 ease-out ${
+                  open ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 motion-reduce:translate-y-0'
+                }`}
               >
-                <span className="label-paper">0{i + 1}</span>
-                <span className="font-disp text-3xl tracking-tight transition-colors group-hover:text-acc">
+                <span className="font-disp text-3xl tracking-tight transition-colors group-hover:text-acc group-active:text-acc">
                   {l.label}
                 </span>
               </a>

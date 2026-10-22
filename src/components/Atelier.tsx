@@ -1,4 +1,4 @@
-import { Container, Reveal, SectionHead } from './ui';
+import { Container, Quiet, Reveal, SectionHead } from './ui';
 
 const VALUES = [
   'Logika dispozície',
@@ -35,12 +35,10 @@ export default function Atelier() {
     <section id="atelier" className="scroll-mt-20 bg-paper2/50 py-24 md:py-32">
       <Container>
         <SectionHead
-          index="05"
           label="Ateliér"
           title={
             <>
-              Racionálna architektúra. Autentický interiér.{' '}
-              <span className="serif-accent text-acc">Nadčasový dizajn.</span>
+              Racionálna architektúra. Autentický interiér. <Quiet>Nadčasový dizajn.</Quiet>
             </>
           }
         />
@@ -52,40 +50,37 @@ export default function Atelier() {
                 Uprednostňujeme overené princípy pred krátkodobým efektom — tvoríme architektúru
                 postavenú na logike, trvácnych materiáloch a prirodzenom svetle.
               </p>
-              <p className="serif-accent mt-6 text-xl text-ink">
+              <p className="mt-6 font-disp text-xl leading-snug text-ink">
                 Kvalitný priestor nepotrebuje vysvetľovanie. Stačí v ňom byť.
               </p>
             </Reveal>
-            <div className="mt-12">
-              {VALUES.map((v, i) => (
-                <Reveal key={v} delay={i * 80}>
-                  <div className="flex items-baseline gap-5 border-t border-line py-4">
-                    <span className="label">0{i + 1}</span>
-                    <span className="font-disp text-lg">{v}</span>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
+            <Reveal className="mt-12">
+              <ul>
+                {VALUES.map((v) => (
+                  <li key={v} className="border-t border-line py-4 font-disp text-lg">
+                    {v}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           </div>
 
           <div className="col-span-12 lg:col-span-6 lg:col-start-7">
             <Reveal>
               <h3 className="label mb-6">Časté otázky</h3>
-            </Reveal>
-            {FAQ.map((f, i) => (
-              <Reveal key={f.q} delay={i * 60}>
-                <details className="faq group border-t border-line">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5">
+              {FAQ.map((f) => (
+                <details key={f.q} className="faq group border-t border-line">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 transition-colors hover:text-acc active:text-acc">
                     <span className="font-disp text-[16.5px]">{f.q}</span>
-                    <span className="faq-x relative h-4 w-4 shrink-0 text-acc" aria-hidden>
+                    <span className="faq-x relative h-4 w-4 shrink-0 text-ink/50" aria-hidden>
                       <span className="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-current" />
                       <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-current" />
                     </span>
                   </summary>
                   <p className="max-w-[62ch] pb-6 text-[15px] leading-relaxed text-mut">{f.a}</p>
                 </details>
-              </Reveal>
-            ))}
+              ))}
+            </Reveal>
           </div>
         </div>
       </Container>

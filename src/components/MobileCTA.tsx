@@ -21,20 +21,24 @@ export default function MobileCTA() {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 transition-transform duration-300 md:hidden ${
-        hidden ? 'translate-y-full' : ''
+      data-placement="mobile-bar"
+      inert={hidden}
+      className={`fixed inset-x-0 bottom-0 z-40 transition-[translate,opacity] ease-drawer md:hidden ${
+        hidden
+          ? 'translate-y-full duration-200 motion-reduce:translate-y-0 motion-reduce:opacity-0'
+          : 'duration-300'
       }`}
     >
-      <div className="grid grid-cols-2 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+      <div className="grid grid-cols-2 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)]">
         <a
           href={SITE.phoneHref}
-          className="flex items-center justify-center gap-2.5 py-4 font-disp text-[12px] uppercase tracking-[0.15em] text-ink"
+          className="press flex items-center justify-center gap-2.5 py-4 font-disp text-[12px] uppercase tracking-[0.15em] text-ink active:bg-paper2"
         >
           <PhoneIcon /> Zavolať
         </a>
         <Link
           to="/#kontakt"
-          className="flex items-center justify-center gap-2.5 bg-ink py-4 font-disp text-[12px] uppercase tracking-[0.15em] text-paper"
+          className="press flex items-center justify-center gap-2.5 bg-ink py-4 font-disp text-[12px] uppercase tracking-[0.15em] text-paper active:bg-ink2"
         >
           Konzultácia
         </Link>

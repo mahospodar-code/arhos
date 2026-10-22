@@ -1,4 +1,4 @@
-import { Container, Reveal, SectionHead } from './ui';
+import { Container, Quiet, Reveal, SectionHead } from './ui';
 
 const STEPS = [
   {
@@ -33,22 +33,21 @@ export default function Process() {
     <section id="proces" className="scroll-mt-20 py-24 md:py-32">
       <Container>
         <SectionHead
-          index="04"
           label="Ako to prebieha"
           wide
           title={
             <>
-              Päť krokov od zámeru <span className="serif-accent text-acc">k realizácii.</span>
+              Päť krokov od zámeru <Quiet>k realizácii.</Quiet>
             </>
           }
         />
         <div className="mt-16 grid gap-12 border-t border-line md:grid-cols-5 md:gap-8">
           {STEPS.map((s, i) => (
-            <Reveal key={s.n} delay={i * 90}>
+            <Reveal key={s.n} delay={i * 60}>
               <div className="relative pt-8">
                 {/* zárez na kótovacej čiare */}
                 <span className="absolute top-0 left-0 h-4 w-px bg-ink/40" aria-hidden />
-                <span className="serif-accent text-4xl text-acc">{s.n}</span>
+                <span className="font-disp text-4xl tabular-nums text-ink/35">{s.n}</span>
                 <h3 className="mt-4 font-disp text-[17px] leading-snug">{s.title}</h3>
                 <p className="mt-3 text-[14px] leading-relaxed text-mut">{s.text}</p>
               </div>
@@ -56,8 +55,7 @@ export default function Process() {
           ))}
         </div>
         <Reveal>
-          <p className="label mt-14 flex items-center gap-3">
-            <span className="h-1.5 w-1.5 bg-acc" aria-hidden />
+          <p className="label mt-14">
             Rozsah a cenu každej fázy poznáte vopred — žiadne prekvapenia
           </p>
         </Reveal>

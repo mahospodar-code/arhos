@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { CONSENT_OPEN_EVENT } from '../analytics';
 import { Container, LogoLink } from './ui';
 import { SITE } from '../data/site';
 
@@ -11,7 +13,7 @@ const NAV = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-paper/10 bg-ink pb-28 text-paper md:pb-10">
+    <footer className="border-t border-paper/10 bg-ink pb-[calc(7rem+env(safe-area-inset-bottom))] text-paper md:pb-10">
       <Container className="pt-16">
         <div className="grid grid-cols-12 gap-y-12">
           <div className="col-span-12 md:col-span-4">
@@ -82,7 +84,18 @@ export default function Footer() {
           <p className="label-paper !tracking-[0.18em]">
             © 2026 ARHOS ateliér — všetky práva vyhradené
           </p>
-          <p className="label-paper !tracking-[0.18em]">Ochrana súkromia</p>
+          <div className="flex gap-6">
+            <Link to="/ochrana-sukromia" className="label-paper !tracking-[0.18em] transition-colors hover:!text-acc">
+              Ochrana súkromia
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
+              className="label-paper cursor-pointer !tracking-[0.18em] transition-colors hover:!text-acc"
+            >
+              Nastavenia cookies
+            </button>
+          </div>
         </div>
       </Container>
     </footer>

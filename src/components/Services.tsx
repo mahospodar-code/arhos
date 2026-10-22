@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Arrow, Container, Reveal, SectionHead } from './ui';
 
 type Service = {
@@ -7,6 +8,8 @@ type Service = {
   text: string;
   items: string[];
   cta: string;
+  /** Hodnota, ktorú CTA predvyplní v poli „Typ projektu“ kontaktného formulára. */
+  typ: string;
   featured?: boolean;
 };
 
@@ -23,6 +26,7 @@ const SERVICES: Service[] = [
       'Rámcový odhad investície',
     ],
     cta: 'Chcem štúdiu',
+    typ: 'Rodinný dom',
   },
   {
     n: '02',
@@ -36,6 +40,7 @@ const SERVICES: Service[] = [
       'Výkaz výmer pre presné ceny',
     ],
     cta: 'Chcem projekt domu',
+    typ: 'Rodinný dom',
     featured: true,
   },
   {
@@ -50,6 +55,7 @@ const SERVICES: Service[] = [
       'Výber svietidiel a zariadenia',
     ],
     cta: 'Chcem interiér',
+    typ: 'Interiér',
   },
 ];
 
@@ -57,25 +63,24 @@ export default function Services() {
   return (
     <section id="sluzby" className="scroll-mt-20 py-24 md:py-32">
       <Container>
-        <SectionHead index="02" label="Služby" title="Tri spôsoby, ako začať." />
+        <SectionHead label="Služby" title="Tri spôsoby, ako začať." />
         <div className="mt-16 grid border-t border-line md:grid-cols-3">
           {SERVICES.map((s, i) => (
-            <Reveal key={s.n} delay={i * 110} className="flex">
+            <Reveal key={s.n} delay={i * 60} className="flex">
               <article
                 className={`flex flex-1 flex-col border-b border-line py-10 md:border-b-0 md:px-9 md:py-12 ${
                   i > 0 ? 'md:border-l' : 'md:pl-0'
                 } ${i === SERVICES.length - 1 ? 'md:pr-0' : ''}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="serif-accent text-4xl text-acc">{s.n}.</span>
+                <div className={`${s.featured ? 'flex' : 'hidden md:flex'} min-h-6 items-center`}>
                   {s.featured && (
-                    <span className="bg-acc px-2.5 py-1.5 font-disp text-[10px] uppercase tracking-[0.2em] text-paper">
+                    <span className="border border-ink/70 px-2.5 py-1 font-disp text-[10px] uppercase tracking-[0.2em]">
                       Najžiadanejšie
                     </span>
                   )}
                 </div>
-                <h3 className="mt-6 font-disp text-2xl tracking-tight">{s.title}</h3>
-                <p className="serif-accent mt-2 text-[17px] text-mut">{s.tagline}</p>
+                <h3 className="mt-5 font-disp text-2xl tracking-tight">{s.title}</h3>
+                <p className="mt-2 text-[17px] text-ink/70">{s.tagline}</p>
                 <p className="mt-5 text-[15px] leading-relaxed text-mut">{s.text}</p>
                 <ul className="mt-7 mb-8">
                   {s.items.map((it) => (
@@ -83,25 +88,25 @@ export default function Services() {
                       key={it}
                       className="flex items-start gap-3 border-t border-line py-3 text-[14px]"
                     >
-                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 bg-acc" aria-hidden />
+                      <span className="mt-[10px] h-px w-3 shrink-0 bg-ink/40" aria-hidden />
                       {it}
                     </li>
                   ))}
                 </ul>
-                <a
-                  href="#kontakt"
-                  className="group mt-auto inline-flex items-center gap-3 font-disp text-[12.5px] uppercase tracking-[0.18em] transition-colors hover:text-acc"
+                <Link
+                  to={{ hash: '#kontakt' }}
+                  state={{ typ: s.typ }}
+                  className="press group mt-auto inline-flex items-center gap-3 self-start font-disp text-[12.5px] uppercase tracking-[0.18em] hover:text-acc"
                 >
                   {s.cta}
-                  <Arrow className="transition-transform duration-300 group-hover:translate-x-1.5" />
-                </a>
+                  <Arrow className="transition-transform duration-200 ease-out group-hover:translate-x-1.5" />
+                </Link>
               </article>
             </Reveal>
           ))}
         </div>
         <Reveal>
-          <p className="label mt-12 flex items-center gap-3">
-            <span className="h-1.5 w-1.5 bg-acc" aria-hidden />
+          <p className="label mt-12">
             Ku každej službe: autorský dozor a konzultácie počas výstavby
           </p>
         </Reveal>

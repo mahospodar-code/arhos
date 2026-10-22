@@ -8,6 +8,11 @@ const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | 
 
 const CATEGORIES = ['Rezidenčné', 'Interiéry', 'Komerčné', 'Iné'];
 
+// Admin pracuje so zoznamom projektov zabaleným do konkrétneho nasadenia a publikuje ho do main.
+// Na preview/staršom nasadení by tak mohol prepísať projekty pridané medzitým na produkcii.
+const PRODUCTION_HOST = 'www.arhos.sk';
+const canPublish = () => window.location.hostname === PRODUCTION_HOST;
+
 const emptyProject = (): Project => ({
   id: Math.max(0, ...projectsFromStorage().map((p) => p.id)) + 1,
   title: '',
@@ -25,7 +30,7 @@ function projectsFromStorage(): Project[] {
 }
 
 const inputCls =
-  'w-full min-w-0 rounded border border-line bg-paper px-3 py-2 text-[14px] text-ink focus:border-acc focus:outline-none';
+  'w-full min-w-0 rounded border border-line bg-paper px-3 py-2 text-base text-ink pointer-fine:text-[14px] focus:border-acc focus:outline-none';
 const labelCls = 'label mb-1 block !text-[10px]';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -159,9 +164,10 @@ function ProjectEditor({
       {open && (
       <div className="flex w-full min-w-0 flex-col gap-5 p-6">
         <div className="grid w-full min-w-0 gap-5 sm:grid-cols-2">
-          <Field label="Názov *">
+          <Field label="Názov * (max. 80 znakov)">
             <input
               className={inputCls}
+              maxLength={80}
               value={project.title}
               onChange={(e) => set('title', e.target.value)}
             />
@@ -199,6 +205,15 @@ function ProjectEditor({
             />
           </Field>
         </div>
+
+        <label className="flex cursor-pointer items-center gap-3 text-[14px]">
+          <input
+            type="checkbox"
+            checked={!!project.featured}
+            onChange={(e) => set('featured', e.target.checked || undefined)}
+          />
+          Hlavný projekt — jeho fotka bude v úvode stránky
+        </label>
 
         <Field label="Popis">
           <textarea
@@ -282,6 +297,7 @@ export default function Admin() {
   };
 
   const publish = async () => {
+    if (!canPublish()) return;
     setStatus('saving');
     setStatusMsg('');
     try {
@@ -346,7 +362,17 @@ export default function Admin() {
           <ProjectEditor
             key={p.id}
             project={p}
-            onChange={(np) => setProjects((prev) => prev.map((x, j) => (j === i ? np : x)))}
+            onChange={(np) =>
+              setProjects((prev) =>
+                prev.map((x, j) => {
+                  if (j === i) return np;
+                  if (!np.featured || !x.featured) return x;
+                  // hlavný môže byť len jeden
+                  const { featured: _, ...rest } = x;
+                  return rest;
+                }),
+              )
+            }
             onDelete={() => {
               if (confirm(`Naozaj odstrániť projekt "${p.title || p.id}"?`)) {
                 setProjects((prev) => prev.filter((_, j) => j !== i));
@@ -356,8 +382,15 @@ export default function Admin() {
         ))}
       </div>
 
+      {!canPublish() && (
+        <p role="alert" className="mt-8 border border-acc p-4 text-[14px] text-ink">
+          Toto je náhľad ({window.location.hostname}), nie www.arhos.sk. Publikovanie je tu vypnuté,
+          aby sa neprepísali projekty pridané na živom webe.
+        </p>
+      )}
+
       <div className="sticky bottom-6 mt-10 flex items-center gap-5 border border-line bg-paper p-5 shadow-lg">
-        <CTAButton variant="ink">
+        <CTAButton variant="ink" disabled={!canPublish()}>
           <span onClick={publish} className="contents">
             {status === 'saving' ? 'Publikujem…' : 'Publikovať zmeny'}
           </span>

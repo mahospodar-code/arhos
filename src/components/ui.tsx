@@ -1,25 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-/* ---------- dekor: zrno papiera + zvislé vodiace linky výkresu ---------- */
-
-const NOISE =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.72'/></svg>\")";
-
-export function Grain() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed inset-0 z-[70] opacity-[0.05] mix-blend-multiply"
-      style={{ backgroundImage: NOISE }}
-    />
-  );
-}
+/* ---------- dekor: zvislé vodiace linky výkresu ---------- */
 
 export function GridGuides() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0 hidden md:block">
-      <div className="mx-auto grid h-full max-w-[1440px] grid-cols-4 px-6 lg:px-12">
+      <div className="gutter mx-auto grid h-full max-w-[1440px] grid-cols-4">
         <div className="border-l border-ink/[0.05]" />
         <div className="border-l border-ink/[0.05]" />
         <div className="border-l border-ink/[0.05]" />
@@ -35,10 +23,13 @@ export function Reveal({
   children,
   delay = 0,
   className = '',
+  clip = false,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
+  /** Fotka: odkrytie zdola nahor (clip-path) namiesto fade + posunu. */
+  clip?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
@@ -52,7 +43,7 @@ export function Reveal({
           io.disconnect();
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -6% 0px' },
+      { threshold: 0.1, rootMargin: '0px 0px -8% 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -61,7 +52,7 @@ export function Reveal({
     <div
       ref={ref}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
-      className={`reveal ${inView ? 'is-in' : ''} ${className}`}
+      className={`reveal ${clip ? 'reveal-clip' : ''} ${inView ? 'is-in' : ''} ${className}`}
     >
       {children}
     </div>
@@ -71,13 +62,11 @@ export function Reveal({
 /* ---------- hlavička sekcie v štýle titulného bloku výkresu ---------- */
 
 export function SectionHead({
-  index,
   label,
   title,
   dark = false,
   wide = false,
 }: {
-  index: string;
   label: string;
   title?: ReactNode;
   dark?: boolean;
@@ -85,24 +74,38 @@ export function SectionHead({
 }) {
   return (
     <Reveal>
-      <div
-        className={`flex items-baseline justify-between border-t pt-5 ${
-          dark ? 'border-paper/15' : 'border-line'
-        }`}
-      >
+      <div className={`border-t pt-5 ${dark ? 'border-paper/15' : 'border-line'}`}>
         <span className={dark ? 'label-paper' : 'label'}>{label}</span>
-        <span className={dark ? 'label-paper' : 'label'}>[ {index} ]</span>
       </div>
       {title && (
         <h2
-          className={`mt-10 font-disp text-[clamp(2.1rem,4.6vw,4.3rem)] leading-[1.04] tracking-[-0.02em] ${
- wide ? 'md:whitespace-nowrap' : 'max-w-[24ch]'
- } ${dark ? 'text-paper' : 'text-ink'}`}
+          className={`mt-10 font-disp text-[clamp(2.1rem,4.6vw,4.3rem)] leading-[1.04] tracking-[-0.02em] [text-wrap:balance] ${
+            wide ? 'max-w-[30ch]' : 'max-w-[24ch]'
+          } ${dark ? 'text-paper' : 'text-ink'}`}
         >
           {title}
         </h2>
       )}
     </Reveal>
+  );
+}
+
+/** Druhá veta nadpisu — tlmená, nie farebná. Akcent patrí len hlavnému mottu. */
+export function Quiet({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+  return <span className={dark ? 'text-paper/45' : 'text-mut'}>{children}</span>;
+}
+
+/* ---------- kótovacia čiara ako na výkrese ---------- */
+
+export function Dimension({ value, className = '' }: { value: string; className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 text-ink/40 ${className}`} aria-hidden>
+      <span className="h-3 w-px bg-current" />
+      <span className="dim-seg dim-l h-px flex-1 bg-current" />
+      <span className="font-disp text-[10px] tracking-[0.25em] uppercase tabular-nums">{value}</span>
+      <span className="dim-seg dim-r h-px flex-1 bg-current" />
+      <span className="h-3 w-px bg-current" />
+    </div>
   );
 }
 
@@ -130,6 +133,29 @@ export const WhatsAppIcon = ({ className = '' }: { className?: string }) => (
     <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm0 1.8a8.2 8.2 0 1 1-4.2 15.3l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 0 1 12 3.8Zm-3.1 4c-.2 0-.5 0-.7.3-.2.3-.9.9-.9 2.1 0 1.3.9 2.5 1 2.7.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.4-3c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5L10 8.2c-.2-.4-.4-.4-.6-.4h-.5Z" />
   </svg>
 );
+
+/* ---------- prechod projekt → detail ---------- */
+
+/**
+ * Klik na projekt: fotka označená data-morph sa plynule premení na hlavnú fotku detailu
+ * (View Transitions API, beží v CSS mimo hlavného vlákna). Bez podpory prehliadača,
+ * pri Ctrl/⌘-kliku alebo strednom tlačidle ide obyčajná navigácia.
+ */
+export function useMorphNavigate() {
+  const navigate = useNavigate();
+  return (e: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (!document.startViewTransition) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const source = e.currentTarget.querySelector<HTMLElement>('[data-morph]');
+    if (!source) return;
+    e.preventDefault();
+    source.style.viewTransitionName = 'project-image';
+    document.startViewTransition(() => {
+      source.style.viewTransitionName = '';
+      flushSync(() => navigate(to));
+    });
+  };
+}
 
 /* ---------- logo ---------- */
 
@@ -192,7 +218,7 @@ export function LogoLink({
 /* ---------- CTA tlačidlá ---------- */
 
 const btnBase =
-  'group inline-flex cursor-pointer items-center justify-center gap-3 px-7 py-4 font-disp text-[12.5px] uppercase tracking-[0.16em] transition-colors duration-300';
+  'press group inline-flex cursor-pointer items-center justify-center gap-3 px-7 py-4 font-disp text-[12.5px] uppercase tracking-[0.16em]';
 
 const btnVariants = {
   ink: 'bg-ink text-paper hover:bg-acc',
@@ -215,7 +241,7 @@ export function CTALink({
   small?: boolean;
 }) {
   const cls = `${btnBase} ${btnVariants[variant]} ${small ? '!px-5 !py-3' : ''} ${className}`;
-  const arrow = <Arrow className="transition-transform duration-300 group-hover:translate-x-1.5" />;
+  const arrow = <Arrow className="transition-transform duration-200 ease-out group-hover:translate-x-1.5" />;
   if (to.startsWith('#')) {
     return (
       <a href={to} className={cls}>
@@ -246,7 +272,7 @@ export function CTAButton({
       className={`${btnBase} ${btnVariants[variant]} disabled:cursor-wait disabled:opacity-60`}
     >
       {children}
-      <Arrow className="transition-transform duration-300 group-hover:translate-x-1.5" />
+      <Arrow className="transition-transform duration-200 ease-out group-hover:translate-x-1.5" />
     </button>
   );
 }
@@ -260,5 +286,5 @@ export function Container({
   children: ReactNode;
   className?: string;
 }) {
-  return <div className={`mx-auto max-w-[1440px] px-6 lg:px-12 ${className}`}>{children}</div>;
+  return <div className={`gutter mx-auto max-w-[1440px] ${className}`}>{children}</div>;
 }

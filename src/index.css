@@ -1,22 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #F4F1EA;
-  --color-paper2: #EBE7DC;
-  --color-ink: #17140F;
-  --color-ink2: #211D16;
-  --color-mut: #6F6858;
-  --color-line: #DAD4C6;
+  /* neutrálny „omietkový“ papier namiesto krémovej — fotky v ČB na ňom nesvietia do žlta */
+  --color-paper: #F0EFEB;
+  --color-paper2: #E6E4DF;
+  --color-ink: #141310;
+  --color-ink2: #1E1C18;
+  --color-mut: #625E55;
+  --color-line: #D5D2CA;
   --color-acc: #C45508;
   --color-accdeep: #9A4303;
 
   --font-disp: "Questrial", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Mulish", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Mulish", ui-sans-serif, system-ui, sans-serif;
+
+  /* pohyb — silné krivky namiesto slabých vstavaných (prepisujú ease-out / ease-in-out utility) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root {
+  interpolate-size: allow-keywords;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -24,8 +35,29 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* ťuknutie bez 300ms čakania na dvojklik */
+a,
+button,
+summary,
+label,
+select {
+  touch-action: manipulation;
+}
+
+/* bočný okraj, ktorý pri viewport-fit=cover obíde výrez displeja na šírku */
+.gutter {
+  padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 1024px) {
+  .gutter {
+    padding-left: max(3rem, env(safe-area-inset-left, 0px));
+    padding-right: max(3rem, env(safe-area-inset-right, 0px));
+  }
+}
+
 ::selection {
-  background: var(--color-acc);
+  background: var(--color-ink);
   color: var(--color-paper);
 }
 
@@ -39,76 +71,186 @@ body {
   @apply font-disp uppercase text-[11px] tracking-[0.28em] text-mut;
 }
 .label-paper {
-  @apply font-disp uppercase text-[11px] tracking-[0.28em] text-paper/50;
+  @apply font-disp uppercase text-[11px] tracking-[0.28em] text-paper/60;
 }
 
-/* reveal pri skrolovaní */
-.reveal {
-  opacity: 0;
-  transform: translateY(26px);
-  transition:
-    opacity 0.8s cubic-bezier(0.22, 0.61, 0.36, 1),
-    transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1);
-  will-change: opacity, transform;
+/* odozva na stlačenie — každý CTA prvok; dlhé podržanie neoznačí text ani nevyvolá menu */
+.press {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 160ms;
+  /* farby = ease (hover), zmenšenie = ease-out (stlačenie) */
+  transition-timing-function: ease, ease, ease, var(--ease-out);
 }
-.reveal.is-in {
+.press:active {
+  scale: 0.97;
+}
+
+/* reveal pri skrolovaní — obsah je viditeľný aj bez JS (.js pridá index.html) */
+.reveal {
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+.js .reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(12px);
+}
+/* fotky sa odkrývajú zdola nahor ako stavba — bez posunu a bez fade.
+   Clip ide na dieťa: orezaný sledovaný prvok by IntersectionObserver nikdy „nevidel“. */
+.js .reveal.reveal-clip:not(.is-in) {
   opacity: 1;
   transform: none;
 }
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 38s linear infinite;
+.reveal-clip > * {
+  clip-path: inset(0 0 0 0); /* explicitne — z inset() do none sa neinterpoluje */
+  transition: clip-path 600ms var(--ease-in-out);
+  transition-delay: inherit;
 }
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
+.js .reveal.reveal-clip:not(.is-in) > * {
+  clip-path: inset(100% 0 0 0);
+}
+
+/* kótovacia čiara — dorysuje sa od kóty k zarážkam, keď sa odkryje jej blok */
+.dim-seg {
+  transition: scale 600ms var(--ease-out) 200ms;
+}
+.dim-seg.dim-l {
+  transform-origin: right;
+}
+.dim-seg.dim-r {
+  transform-origin: left;
+}
+.js .reveal:not(.is-in) .dim-seg {
+  scale: 0 1;
+}
+
+/* potvrdenie odoslania formulára */
+.enter-soft {
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
-
-.serif-accent {
-  font-family: var(--font-serif);
-  font-weight: 460;
+.enter-soft.is-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+  transition-duration: 150ms;
 }
 
 /* obrysový nápis v pätičke */
 .wordmark-outline {
   color: transparent;
-  -webkit-text-stroke: 1px rgb(244 241 234 / 0.22);
-  transition: color 0.5s, -webkit-text-stroke-color 0.5s;
+  -webkit-text-stroke: 1px rgb(240 239 235 / 0.22);
+  transition:
+    color 400ms ease,
+    -webkit-text-stroke-color 400ms ease;
 }
-.wordmark-outline:hover {
-  color: rgb(196 85 8 / 0.35);
-  -webkit-text-stroke-color: rgb(196 85 8 / 0.9);
+@media (hover: hover) and (pointer: fine) {
+  .wordmark-outline:hover {
+    color: rgb(196 85 8 / 0.35);
+    -webkit-text-stroke-color: rgb(196 85 8 / 0.9);
+  }
 }
 
+/* FAQ — plynulé otvorenie tam, kde to prehliadač vie (inde sa otvorí okamžite) */
 details.faq summary::-webkit-details-marker {
   display: none;
+}
+details.faq::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 250ms var(--ease-out),
+    content-visibility 250ms allow-discrete;
+}
+details.faq[open]::details-content {
+  block-size: auto;
 }
 details.faq[open] .faq-x {
   transform: rotate(45deg);
 }
 .faq-x {
-  transition: transform 0.3s;
+  transition: transform 200ms var(--ease-in-out);
+}
+
+/* priesvitná hlavička po odrolovaní; pri „menej priehľadnosti“ plná */
+.material {
+  background: rgb(240 239 235 / 0.85);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: var(--color-paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* projekt → detail: titulná fotka sa premení na hlavnú fotku (View Transitions API) */
+::view-transition-group(project-image) {
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(project-image),
+::view-transition-new(project-image) {
+  height: 100%;
+  object-fit: cover; /* 4:3 karta → 16:9 detail bez deformácie */
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--ease-out);
+}
+/* hlavička ostáva nad letiacou fotkou */
+::view-transition-group(site-header) {
+  z-index: 2;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  /* menej pohybu, nie nula: ostáva fade, mizne posun, odkrývanie a kreslenie */
   .reveal {
-    opacity: 1;
+    transition: opacity 300ms ease;
+  }
+  .js .reveal:not(.is-in) {
     transform: none;
+  }
+  .js .reveal.reveal-clip:not(.is-in) {
+    opacity: 0;
+  }
+  .js .reveal.reveal-clip:not(.is-in) > * {
+    clip-path: none;
+  }
+  .dim-seg {
     transition: none;
   }
-  .marquee-track {
-    animation: none;
+  .js .reveal:not(.is-in) .dim-seg {
+    scale: 1;
   }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  .enter-soft {
+    @starting-style {
+      transform: none;
+    }
+  }
+  .enter-soft.is-leaving {
+    transform: none;
+  }
+  details.faq::details-content {
+    transition: none;
+  }
+  /* namiesto letu fotky len prelínanie na mieste */
+  ::view-transition-group(project-image) {
+    animation: none;
   }
 }

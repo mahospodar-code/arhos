@@ -1,4 +1,4 @@
-import { Container, Reveal, SectionHead } from './ui';
+import { Container, Quiet, Reveal, SectionHead } from './ui';
 
 const REASONS = [
   {
@@ -23,21 +23,18 @@ export default function Why() {
     <section className="py-24 md:py-32">
       <Container>
         <SectionHead
-          index="01"
           label="Prečo ARHOS"
           title={
             <>
-              Dobrý dom nevzniká na stavbe.{' '}
-              <span className="serif-accent text-acc">Vzniká v návrhu.</span>
+              Dobrý dom nevzniká na stavbe. <Quiet>Vzniká v návrhu.</Quiet>
             </>
           }
         />
         <div className="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
           {REASONS.map((r, i) => (
-            <Reveal key={r.n} delay={i * 110}>
-              <div className="border-l border-line pl-7">
-                <span className="serif-accent text-3xl text-acc">n°{r.n}</span>
-                <h3 className="mt-5 font-disp text-xl leading-snug">{r.title}</h3>
+            <Reveal key={r.n} delay={i * 60}>
+              <div className="border-t border-ink/80 pt-6">
+                <h3 className="font-disp text-xl leading-snug [text-wrap:balance]">{r.title}</h3>
                 <p className="mt-4 text-[15px] leading-relaxed text-mut">{r.text}</p>
               </div>
             </Reveal>

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Container, CTAButton, Reveal, SectionHead, WhatsAppIcon } from './ui';
+import { Link, useLocation } from 'react-router-dom';
+import { track } from '../analytics';
+import { Container, CTAButton, Quiet, Reveal, SectionHead, WhatsAppIcon } from './ui';
 import { SITE } from '../data/site';
 
 const inputCls =
@@ -8,7 +10,7 @@ const inputCls =
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="label-paper mb-1 block !text-[10px]">{label}</span>
+      <span className="label-paper mb-1 block">{label}</span>
       {children}
     </label>
   );
@@ -20,18 +22,25 @@ const PROMISES = [
   'Osobne v Michalovciach, Košiciach a Bratislave',
 ];
 
+const PROJECT_TYPES = ['Rodinný dom', 'Rekonštrukcia', 'Interiér', 'Komerčný priestor', 'Iné'];
+
 export default function Contact() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
+  // CTA zo sekcie Služby posiela typ projektu cez router state → predvyplníme ho
+  const prefill = (useLocation().state as { typ?: string } | null)?.typ;
+  const typ = prefill && PROJECT_TYPES.includes(prefill) ? prefill : PROJECT_TYPES[0];
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setStatus('sending');
     try {
+      const data = new FormData(e.currentTarget);
       const res = await fetch(SITE.formspree, {
         method: 'POST',
-        body: new FormData(e.currentTarget),
+        body: data,
         headers: { Accept: 'application/json' },
       });
+      if (res.ok) track('generate_lead', { project_type: String(data.get('typ_projektu') ?? '') });
       setStatus(res.ok ? 'ok' : 'error');
     } catch {
       setStatus('error');
@@ -43,26 +52,23 @@ export default function Contact() {
       <Container>
         <SectionHead
           dark
-          index="06"
           label="Kontakt"
           title={
             <>
-              Povedzte nám o svojom <span className="serif-accent text-acc">zámere.</span>
+              Povedzte nám o svojom <Quiet dark>zámere.</Quiet>
             </>
           }
         />
         <div className="mt-16 grid grid-cols-12 gap-y-16 md:gap-x-10">
           <div className="col-span-12 lg:col-span-7">
             {status === 'ok' ? (
-              <Reveal>
-                <div className="border border-paper/15 p-10 md:p-14">
-                  <p className="serif-accent text-4xl text-acc">Ďakujeme.</p>
-                  <p className="mt-5 max-w-[46ch] text-paper/80">
-                    Vaša správa je u nás. Ozveme sa najneskôr do 24 hodín a dohodneme si
-                    nezáväznú konzultáciu.
-                  </p>
-                </div>
-              </Reveal>
+              <div role="status" className="enter-soft border border-paper/15 p-10 md:p-14">
+                <p className="font-disp text-4xl text-paper">Ďakujeme.</p>
+                <p className="mt-5 max-w-[46ch] text-paper/80">
+                  Vaša správa je u nás. Ozveme sa najneskôr do 24 hodín a dohodneme si
+                  nezáväznú konzultáciu.
+                </p>
+              </div>
             ) : (
               <Reveal>
                 <form onSubmit={onSubmit} className="grid gap-x-8 gap-y-7 md:grid-cols-2">
@@ -91,15 +97,14 @@ export default function Contact() {
                   <Field label="Typ projektu">
                     <div className="relative">
                       <select
+                        key={typ}
                         name="typ_projektu"
                         className={`${inputCls} cursor-pointer appearance-none pr-8 [&>option]:text-ink`}
-                        defaultValue="Rodinný dom"
+                        defaultValue={typ}
                       >
-                        <option>Rodinný dom</option>
-                        <option>Rekonštrukcia</option>
-                        <option>Interiér</option>
-                        <option>Komerčný priestor</option>
-                        <option>Iné</option>
+                        {PROJECT_TYPES.map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
                       </select>
                       <svg
                         viewBox="0 0 16 16"
@@ -120,7 +125,7 @@ export default function Contact() {
                         placeholder="Plánujem novostavbu v okrese Michalovce, pozemok už máme…"
                       />
                     </Field>
-                    <p className="mt-2 text-[12.5px] text-paper/45">
+                    <p className="mt-2 text-[12.5px] text-paper/55">
                       Stručne: typ stavby, lokalita a fáza, v ktorej ste. O zvyšok sa postaráme.
                     </p>
                   </div>
@@ -138,8 +143,11 @@ export default function Contact() {
                       </p>
                     )}
                   </div>
-                  <p className="text-[11.5px] text-paper/35 md:col-span-2">
-                    Odoslaním súhlasíte so spracovaním údajov na účel odpovede na váš dopyt.
+                  <p className="text-[12px] text-paper/55 md:col-span-2">
+                    Údaje použijeme len na odpoveď na váš dopyt.{' '}
+                    <Link to="/ochrana-sukromia" className="underline underline-offset-2 hover:text-acc">
+                      Ochrana súkromia
+                    </Link>
                   </p>
                 </form>
               </Reveal>
@@ -165,7 +173,7 @@ export default function Contact() {
                 href={SITE.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-7 inline-flex items-center gap-3 border border-paper/30 px-6 py-4 font-disp text-[12.5px] uppercase tracking-[0.16em] transition-colors hover:border-acc hover:text-acc"
+                className="press mt-7 inline-flex items-center gap-3 border border-paper/30 px-6 py-4 font-disp text-[12.5px] uppercase tracking-[0.16em] hover:border-acc hover:text-acc"
               >
                 <WhatsAppIcon /> Napíšte na WhatsApp
               </a>
@@ -175,7 +183,7 @@ export default function Contact() {
                     key={p}
                     className="flex items-start gap-3 border-t border-paper/15 py-3.5 text-[14px] text-paper/80"
                   >
-                    <span className="mt-[7px] h-1.5 w-1.5 shrink-0 bg-acc" aria-hidden />
+                    <span className="mt-[10px] h-px w-3 shrink-0 bg-paper/40" aria-hidden />
                     {p}
                   </li>
                 ))}

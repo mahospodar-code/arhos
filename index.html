@@ -2,7 +2,9 @@
 <html lang="sk">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#F0EFEB" />
+    <script>document.documentElement.classList.add('js')</script>
     <title>ARHOS ateliér — Architekt Michalovce · Košice · Bratislava | Rodinné domy a interiéry</title>
     <meta name="description" content="Architektonický ateliér ARHOS navrhuje rodinné domy, interiéry a rekonštrukcie od štúdie po kolaudáciu. Vybavíme aj povolenia. Michalovce, Košice, Bratislava. Nezáväzná konzultácia — odpovieme do 24 hodín." />
     <link rel="icon" type="image/svg+xml" href="/logo-arhos.svg" />
@@ -17,16 +19,26 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://res.cloudinary.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Questrial&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Mulish:wght@300..700&family=Questrial&display=swap"
       rel="stylesheet"
     />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MYGCWPP5NJ"></script>
+    <!-- Google Analytics sa načíta až po súhlase (lišta: src/components/CookieConsent.tsx) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-MYGCWPP5NJ');
+      window.loadAnalytics = function () {
+        if (window.__gaLoaded) return;
+        window.__gaLoaded = true;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-MYGCWPP5NJ';
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', 'G-MYGCWPP5NJ');
+      };
+      try {
+        if (localStorage.getItem('arhos-consent') === 'granted') window.loadAnalytics();
+      } catch (e) {}
     </script>
     <script type="application/ld+json">
     {
@@ -40,8 +52,8 @@
       "address": { "@type": "PostalAddress", "addressLocality": "Michalovce", "addressCountry": "SK" },
       "areaServed": ["Michalovce", "Košice", "Bratislava", "Slovensko"],
       "sameAs": [
-        "https://www.instagram.com/arhos_atelier",
-        "https://www.facebook.com/arhosatelier"
+        "https://www.instagram.com/arhos.atelier",
+        "https://www.facebook.com/profile.php?id=61589100601259"
       ]
     }
     </script>

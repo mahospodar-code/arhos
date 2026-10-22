@@ -65,8 +65,8 @@ async function main() {
   try {
     projects = JSON.parse(await readFile(join(process.cwd(), 'src', 'data', 'projects.json'), 'utf8'));
   } catch {}
-  const ids = [...new Set((projects.sk || []).map((p) => p.id))];
-  const routes = ['/', ...ids.map((id) => `/projekt/${id}`)];
+  const ids = [...new Set((projects.sk || []).filter((p) => p.images?.length > 0).map((p) => p.id))];
+  const routes = ['/', ...ids.map((id) => `/projekt/${id}`), '/ochrana-sukromia'];
 
   // sitemap.xml z tých istých rout
   const today = new Date().toISOString().slice(0, 10);
