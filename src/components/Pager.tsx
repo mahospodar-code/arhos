@@ -22,16 +22,20 @@ export function useSwipe(step: (dir: number) => void) {
 }
 
 export function Pager({
+  kind = 'image',
   index,
   total,
   step,
 }: {
+  kind?: 'project' | 'image';
   index: number;
   total: number;
   step: (dir: number) => void;
 }) {
   const { t } = useLanguage();
   if (total < 2) return null;
+  const previous = kind === 'project' ? labels.previousProject : labels.previous;
+  const next = kind === 'project' ? labels.nextProject : labels.next;
   return (
     <div className="flex items-center justify-between gap-5">
       <span
@@ -54,7 +58,7 @@ export function Pager({
             type="button"
             className="round-control"
             key={dir}
-            aria-label={t(dir < 0 ? labels.previous : labels.next)}
+            aria-label={t(dir < 0 ? previous : next)}
             onClick={() => step(dir)}
           >
             <Arrow className={dir < 0 ? 'rotate-180' : ''} />

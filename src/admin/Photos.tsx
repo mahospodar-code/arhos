@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { caption, photo, selection } from '../data/photos';
+import { caption, introPhoto, photo } from '../data/photos';
 import { cover, type Project } from '../data/site';
 import { number } from '../components/Pager';
 import { Icon, Modal } from './Controls';
@@ -20,7 +20,7 @@ export function Photos({ project, change, add, remove, busy, progress }: Props) 
   const [target, setTarget] = useState<number>();
   const input = useRef<HTMLInputElement>(null);
   const dragging = useRef<number | null>(null);
-  const chosen = selection([project])[0]?.url;
+  const chosen = introPhoto(project);
   const index = editing ? images.indexOf(editing) : -1;
   const reorder = (from: number, to: number) => change(changeImages(project, move(images, from, to)));
   const current = editing ? project.captions?.[editing] : undefined;
@@ -229,7 +229,7 @@ export function Photos({ project, change, add, remove, busy, progress }: Props) 
                 className="justify-self-start text-sm underline underline-offset-4"
                 onClick={() => change({ intro: undefined })}
               >
-                Obnoviť automatický výber záberov na úvode
+                Obnoviť automatický výber úvodnej fotografie
               </button>
             )}
             <div className="admin-fields grid gap-4">

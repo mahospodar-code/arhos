@@ -9,6 +9,8 @@ export const labels = {
   home: { sk: 'Domov', en: 'Home' },
   all: { sk: 'Všetky projekty', en: 'All projects' },
   detail: { sk: 'Pozrieť projekt', en: 'View project' },
+  previousProject: { sk: 'Predošlý projekt', en: 'Previous project' },
+  nextProject: { sk: 'Ďalší projekt', en: 'Next project' },
   previous: { sk: 'Predošlý záber', en: 'Previous image' },
   next: { sk: 'Ďalší záber', en: 'Next image' },
   gallery: { sk: 'Galéria', en: 'Gallery' },

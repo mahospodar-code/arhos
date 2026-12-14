@@ -89,7 +89,7 @@ export default function Hero() {
               <Elevation view={view.drawing} />
             </div>
           )}
-          <Pager index={index} total={count} step={step} />
+          <Pager kind="project" index={index} total={count} step={step} />
         </div>
       </Container>
       <Link

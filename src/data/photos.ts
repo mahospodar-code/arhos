@@ -42,16 +42,18 @@ export function viewFor(url: string) {
   return Object.hasOwn(views, id) ? views[id as keyof typeof views] : undefined;
 }
 
-// One photograph per project first, then a second pass for the closer views.
+// The editor and the homepage must agree on one introductory photo per project.
+export function introPhoto(project: Project) {
+  if (project.intro && project.images.includes(project.intro)) return project.intro;
+  for (const id of Object.keys(views)) {
+    const match = project.images.find((url) => photoId(url) === id);
+    if (match) return match;
+  }
+  return cover(project);
+}
+
 export function selection(projects: Project[]) {
-  const ordered = [...projects].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
-  const sets = ordered.map((project) => {
-    const chosen = Object.keys(views)
-      .map((id) => project.images.find((url) => photoId(url) === id))
-      .filter((url): url is string => !!url);
-    const manual = project.intro && project.images.includes(project.intro) ? project.intro : null;
-    const urls = manual ? [manual] : chosen;
-    return (urls.length ? urls : [cover(project)]).map((url) => ({ project, url }));
-  });
-  return [...sets.map((set) => set[0]), ...sets.flatMap((set) => set.slice(1))];
+  return [...projects]
+    .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
+    .map((project) => ({ project, url: introPhoto(project) }));
 }

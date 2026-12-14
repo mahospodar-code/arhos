@@ -128,7 +128,7 @@ export function ProjectArticle({
             </Link>
             {next && (
               <Link to={'/projekt/' + next.id} className="group">
-                <span className="text-sm text-mut">{t({ sk: 'Ďalší projekt', en: 'Next project' })}</span>
+                <span className="text-sm text-mut">{t(labels.nextProject)}</span>
                 <span className="mt-2 flex items-center gap-6 font-disp text-3xl tracking-tight md:text-5xl">
                   {next.title} <Arrow className="shrink-0 transition-transform group-hover:translate-x-1" />
                 </span>
