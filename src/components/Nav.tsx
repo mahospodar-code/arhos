@@ -33,6 +33,14 @@ export default function Nav() {
   const menu = useRef<HTMLDialogElement>(null);
   const home = pathname === '/' && projects.length > 0;
   const links = sections.filter((item) => item.id !== 'projekty' || projects.length);
+  const openMenu = () => {
+    const dialog = menu.current;
+    if (!dialog) return;
+    // Keep initial focus on the menu itself. Tab still reaches the logo first.
+    dialog.autofocus = true;
+    dialog.showModal();
+    if (document.activeElement !== dialog) dialog.focus({ preventScroll: true });
+  };
   const close = () => menu.current?.close();
 
   useEffect(() => {
@@ -71,7 +79,7 @@ export default function Nav() {
             type="button"
             aria-label={t({ sk: 'Otvoriť menu', en: 'Open menu' })}
             aria-haspopup="dialog"
-            onClick={() => menu.current?.showModal()}
+            onClick={openMenu}
             className="-mr-2 flex size-11 flex-col items-center justify-center gap-[7px] min-[900px]:hidden"
           >
             <span className="h-px w-7 bg-current" />

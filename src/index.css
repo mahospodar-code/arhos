@@ -218,6 +218,9 @@ footer .atelier-logo { width: clamp(142px, 14vw, 192px); }
 html:has(dialog[open]) {
   overflow: hidden;
 }
+.mobile-menu:focus {
+  outline: none;
+}
 .masthead {
   view-transition-name: site-header;
   transition:
