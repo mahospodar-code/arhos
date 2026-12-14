@@ -26,7 +26,6 @@ Produkčný náhľad je na [127.0.0.1:4217](http://127.0.0.1:4217/). Testy použ
 
 - `src/data/projects.json` obsahuje poradie, obrázky, úvodný záber, titulku, popisy a preklady projektov.
 - `src/data/photos.ts`, `src/data/portfolio.json` a `public/images/portfolio/` zabezpečujú výber záberov a dve veľkosti WebP pre 39 pôvodných vizualizácií. Nové fotografie sa po kontrole a zmenšení na serveri načítavajú z vyhradeného úložiska Vercel Blob.
-- `src/components/Elevation.tsx` obsahuje štyri ilustračné kresby podľa vizualizácií ateliéru.
 - `src/data/site.ts` obsahuje kontakty, sociálne siete a adresu Formspree.
 - `src/pages/` a `src/components/` tvoria verejnú časť. Editor je v `src/pages/Admin.tsx` a `src/admin/`.
 - `api/login.js`, `api/publish.js` a `server/` zabezpečujú prihlásenie, kontrolu verzie, validáciu obsahu, autorizované nahrávanie do Vercel Blob aj zápis do GitHubu. Testy sú v `tests/`.

@@ -30,22 +30,22 @@ export function photo(url: string, layout = '100vw') {
   };
 }
 
-export const views = {
-  e2er1nlxlpt8ohegope9: { drawing: 'garden', position: '61%' },
-  esyra5lot6bgvnqg9sui: { drawing: 'living', position: '53%' },
-  dvdfqhpnsdw5uhebogps: { drawing: 'street', position: '51%' },
-  csc2ohx5dltymzi7gqtw: { drawing: 'bath', position: '51%' },
-} as const;
+// Preferred intro photos, in priority order, with their horizontal crop positions.
+const introPositions = new Map([
+  ['e2er1nlxlpt8ohegope9', '61%'],
+  ['esyra5lot6bgvnqg9sui', '53%'],
+  ['dvdfqhpnsdw5uhebogps', '51%'],
+  ['csc2ohx5dltymzi7gqtw', '51%'],
+]);
 
-export function viewFor(url: string) {
-  const id = photoId(url);
-  return Object.hasOwn(views, id) ? views[id as keyof typeof views] : undefined;
+export function introPosition(url: string) {
+  return introPositions.get(photoId(url)) ?? 'center';
 }
 
 // The editor and the homepage must agree on one introductory photo per project.
 export function introPhoto(project: Project) {
   if (project.intro && project.images.includes(project.intro)) return project.intro;
-  for (const id of Object.keys(views)) {
+  for (const id of introPositions.keys()) {
     const match = project.images.find((url) => photoId(url) === id);
     if (match) return match;
   }

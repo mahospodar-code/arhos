@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { runnerImport } from 'vite';
 
-const { module: { selection, views } } = await runnerImport('./src/data/photos.ts', {
+const { module: { selection, introPosition } } = await runnerImport('./src/data/photos.ts', {
   configFile: false,
   define: { 'import.meta.env.DEV': 'false' },
 });
 
-test('the homepage shows each project once even when several photos have drawings', () => {
-  const [garden, living, street, bath] = Object.keys(views).map((id) => '/' + id + '.jpg');
+test('the homepage shows one preferred photo per project and preserves its crop', () => {
+  const garden = '/e2er1nlxlpt8ohegope9.jpg';
+  const living = '/esyra5lot6bgvnqg9sui.jpg';
+  const street = '/dvdfqhpnsdw5uhebogps.jpg';
+  const bath = '/csc2ohx5dltymzi7gqtw.jpg';
   const house = { id: 1, images: [street, garden] };
   const interior = { id: 2, images: [bath, living] };
   assert.deepEqual(selection([house, interior]), [
@@ -17,6 +20,9 @@ test('the homepage shows each project once even when several photos have drawing
   ]);
   assert.equal(selection([house]).length, 1);
   assert.deepEqual(selection([]), []);
+  assert.equal(introPosition(garden), '61%');
+  assert.equal(introPosition(living), '53%');
+  assert.equal(introPosition('/new.webp'), 'center');
 });
 
 test('adding a featured project preserves the intro choice and falls back to the cover', () => {

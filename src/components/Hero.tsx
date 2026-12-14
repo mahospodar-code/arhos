@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
-import { caption, photo, selection, viewFor } from '../data/photos';
+import { caption, introPosition, photo, selection } from '../data/photos';
 import { labels } from '../data/translations';
 import { withPlace } from '../data/site';
 import { Arrow, Container } from './ui';
-import Elevation from './Elevation';
 import { Pager, useSwipe } from './Pager';
 
 export default function Hero() {
@@ -40,8 +39,7 @@ export default function Hero() {
         <h1 className="sr-only">ARHOS</h1>
       </div>
     );
-  const { project, url } = slides[index];
-  const view = viewFor(url);
+  const { project } = slides[index];
   return (
     <section
       ref={stage}
@@ -52,7 +50,6 @@ export default function Hero() {
       <h1 className="sr-only">ARHOS — {t({ sk: 'Architektonický ateliér', en: 'Architecture studio' })}</h1>
       {slides.map(({ project: p, url: src }, i) => {
         if (Math.min(Math.abs(index - i), count - Math.abs(index - i)) > 1) return null;
-        const drawing = viewFor(src);
         const description = caption(src, p);
         return (
           <img
@@ -62,7 +59,7 @@ export default function Hero() {
             aria-hidden={i !== index}
             fetchPriority={i === index ? 'high' : 'low'}
             className={`absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${index === i ? 'opacity-100' : 'opacity-0'}`}
-            style={{ objectPosition: drawing?.position || 'center' }}
+            style={{ objectPosition: introPosition(src) }}
           />
         );
       })}
@@ -83,14 +80,11 @@ export default function Hero() {
             {t(labels.detail)} <Arrow className="-rotate-45" />
           </Link>
         </div>
-        <div className="stage-controls flex shrink-0 flex-col gap-5">
-          {view && (
-            <div key={url} className="drawing enter-soft">
-              <Elevation view={view.drawing} />
-            </div>
-          )}
-          <Pager kind="project" index={index} total={count} step={step} />
-        </div>
+        {count > 1 && (
+          <div className="stage-controls shrink-0">
+            <Pager kind="project" index={index} total={count} step={step} />
+          </div>
+        )}
       </Container>
       <Link
         to="/#projekty"

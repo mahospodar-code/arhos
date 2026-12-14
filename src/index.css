@@ -270,9 +270,6 @@ html:has(dialog[open]) {
 .stage-controls {
   width: clamp(258px, 20vw, 340px);
 }
-.drawing {
-  opacity: 0.98;
-}
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -330,20 +327,9 @@ html:has(dialog[open]) {
   .stage-controls {
     width: 100%;
   }
-  .drawing {
-    position: absolute;
-    width: min(45vw, 180px);
-    bottom: calc(5.35rem + max(1.75rem, env(safe-area-inset-bottom)));
-    right: 5%;
-  }
   .round-control {
     width: 44px;
     height: 44px;
-  }
-}
-@media (max-width: 390px) {
-  .drawing {
-    width: 38vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
