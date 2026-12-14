@@ -6,6 +6,8 @@
       "category": "Rezidenčné",
       "location": "Michalovce",
       "year": "2026",
+      "area": "190 m²",
+      "description": "Záhradnú terasu sme zapustili do objemu domu. Strop a bočnú stenu lemuje drevo. Z obývačky sa tak dá vyjsť rovno pod strechu a cez otvorený roh vidieť do dvoch strán záhrady.\n\nZ ulice je dom uzavretejší. Vstup ustupuje do tieňa za radom drevených lamiel. Na tmavý kameň pri dverách nadväzuje vnútri drevená stena šatníka so zaobleným rohom.",
       "images": [
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886672/usl2dhoj284thibt9wfq.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886651/wowfhvp3k2jwhrx46rto.jpg",
@@ -29,9 +31,9 @@
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886678/l2wjlp7eu87bgpmqgpia.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886680/wksbzprdckpzofounga7.jpg"
       ],
-      "description": "Záhradnú terasu sme zapustili do objemu domu. Strop a bočnú stenu lemuje drevo. Z obývačky sa tak dá vyjsť rovno pod strechu a cez otvorený roh vidieť do dvoch strán záhrady.\n\nZ ulice je dom uzavretejší. Vstup ustupuje do tieňa za radom drevených lamiel. Na tmavý kameň pri dverách nadväzuje vnútri drevená stena šatníka so zaobleným rohom.",
-      "area": "190 m²",
-      "cover": 3
+      "cover": 3,
+      "titleEn": "HY House",
+      "descriptionEn": "We set the garden terrace into the house. Timber lines the ceiling and one side wall. A step from the living room takes you under cover, with the open corner framing two views of the garden.\n\nThe street front is more enclosed. The entrance sits in shadow behind a row of timber fins. Inside, a curved timber wardrobe picks up where the dark stone of the porch ends."
     },
     {
       "id": 2,
@@ -39,6 +41,8 @@
       "category": "Interiéry",
       "location": "Rozhanovce",
       "year": "2026",
+      "area": "132,4",
+      "description": "Medzi kuchyňou a obývačkou v dome v Rozhanovciach stojí veľký drevený stôl. Pri sedení je od neho vidieť do záhrady aj ku krbu. Tri čierne svietidlá nad doskou vymedzujú jedáleň v otvorenej miestnosti.\n\nDo medzery medzi kuchyňou a kamenným krbom sme vložili policu na celú výšku steny. Na drevenú policu nad ohniskom nadväzuje nízka zostava, ktorá pokračuje popri stene obývačky.",
       "images": [
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439661/xr8san2gllrp6l9ntifn.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439622/k0anp0uaaccvnjdnkz7f.jpg",
@@ -59,9 +63,9 @@
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439697/csc2ohx5dltymzi7gqtw.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439699/zkknvaem4ywouitotdqp.jpg"
       ],
-      "description": "Medzi kuchyňou a obývačkou v dome v Rozhanovciach stojí veľký drevený stôl. Pri sedení je od neho vidieť do záhrady aj ku krbu. Tri čierne svietidlá nad doskou vymedzujú jedáleň v otvorenej miestnosti.\n\nDo medzery medzi kuchyňou a kamenným krbom sme vložili policu na celú výšku steny. Na drevenú policu nad ohniskom nadväzuje nízka zostava, ktorá pokračuje popri stene obývačky.",
-      "area": "132,4",
-      "cover": 7
+      "cover": 7,
+      "titleEn": "JR House interior",
+      "descriptionEn": "A large wooden table stands between the kitchen and living room of this house in Rozhanovce. From a seat at the table you can see both the garden and the fireplace. Three black pendant lights define the dining area in the open room.\n\nWe fitted floor-to-ceiling shelves between the kitchen and the stone fireplace. A low cabinet continues along the living room wall below the timber mantel."
     }
   ],
   "en": [
@@ -71,6 +75,8 @@
       "category": "Residential",
       "location": "Michalovce",
       "year": "2026",
+      "area": "190 m²",
+      "description": "We set the garden terrace into the house. Timber lines the ceiling and one side wall. A step from the living room takes you under cover, with the open corner framing two views of the garden.\n\nThe street front is more enclosed. The entrance sits in shadow behind a row of timber fins. Inside, a curved timber wardrobe picks up where the dark stone of the porch ends.",
       "images": [
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886672/usl2dhoj284thibt9wfq.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886651/wowfhvp3k2jwhrx46rto.jpg",
@@ -94,8 +100,6 @@
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886678/l2wjlp7eu87bgpmqgpia.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1772886680/wksbzprdckpzofounga7.jpg"
       ],
-      "description": "We set the garden terrace into the house. Timber lines the ceiling and one side wall. A step from the living room takes you under cover, with the open corner framing two views of the garden.\n\nThe street front is more enclosed. The entrance sits in shadow behind a row of timber fins. Inside, a curved timber wardrobe picks up where the dark stone of the porch ends.",
-      "area": "190 m²",
       "cover": 3
     },
     {
@@ -104,6 +108,8 @@
       "category": "Interiors",
       "location": "Rozhanovce",
       "year": "2026",
+      "area": "132,4",
+      "description": "A large wooden table stands between the kitchen and living room of this house in Rozhanovce. From a seat at the table you can see both the garden and the fireplace. Three black pendant lights define the dining area in the open room.\n\nWe fitted floor-to-ceiling shelves between the kitchen and the stone fireplace. A low cabinet continues along the living room wall below the timber mantel.",
       "images": [
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439661/xr8san2gllrp6l9ntifn.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439622/k0anp0uaaccvnjdnkz7f.jpg",
@@ -124,8 +130,6 @@
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439697/csc2ohx5dltymzi7gqtw.jpg",
         "https://res.cloudinary.com/dm5dsjnjk/image/upload/v1774439699/zkknvaem4ywouitotdqp.jpg"
       ],
-      "description": "A large wooden table stands between the kitchen and living room of this house in Rozhanovce. From a seat at the table you can see both the garden and the fireplace. Three black pendant lights define the dining area in the open room.\n\nWe fitted floor-to-ceiling shelves between the kitchen and the stone fireplace. A low cabinet continues along the living room wall below the timber mantel.",
-      "area": "132,4",
       "cover": 7
     }
   ]
