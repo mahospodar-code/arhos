@@ -189,6 +189,28 @@ details.faq[open] .faq-x {
   }
 }
 
+/* Original studio mark. The orange rule stays visible on light and dark surfaces. */
+.atelier-logo {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  width: clamp(110px, 12vw, 156px);
+  aspect-ratio: 743 / 247;
+  flex: none;
+}
+.atelier-logo img { width: 100%; height: auto; }
+:is(.masthead.over-image, .mobile-menu, footer) .atelier-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(white 63%, transparent 63% 77%, white 77%);
+  mask: url('/images/logo-arhos.png') center / contain no-repeat;
+}
+.masthead:not(.over-image) > .gutter .atelier-logo { width: clamp(110px, 11vw, 133px); }
+footer .atelier-logo { width: clamp(142px, 14vw, 192px); }
+@media (max-width: 760px) {
+  .masthead.over-image .atelier-logo { width: clamp(113px, 31vw, 136px); }
+}
 /* Portfolio */
 .gutter {
   padding-inline: max(clamp(1.35rem, 4.45vw, 6rem), env(safe-area-inset-left), env(safe-area-inset-right));

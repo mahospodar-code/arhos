@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import publishHandler from '../api/publish.js';
 import loginHandler from '../api/login.js';
-import { documentFor, projectList } from '../server/portfolio.js';
+import sharp from 'sharp';
+import { upload } from '../server/photo.js';
+import { documentFor, projectList, storeId, mediaOrigin, validImage } from '../server/portfolio.js';
 
 const file = readFileSync(new URL('../src/data/projects.json', import.meta.url));
 const projects = projectList(JSON.parse(file));
@@ -14,8 +16,7 @@ Object.assign(process.env, {
   VERCEL_ENV: 'production',
   GITHUB_TOKEN: 'test-only',
   ARHOS_ADMIN_PASSWORD: password,
-  CLOUDINARY_API_KEY: 'test-key',
-  CLOUDINARY_API_SECRET: 'test-secret',
+  BLOB_STORE_ID: storeId,
 });
 const rejectNetwork = () => {
   throw new Error('Tests may not contact external services');
@@ -156,7 +157,7 @@ test('Editor reads the latest revision, rejects stale saves and forwards the bas
     options.method === 'PUT' ? Response.json({}, { status: 409 }) : githubFile();
   assert.equal((await request({ ...save, version }, cookie)).code, 409);
 });
-test('Authenticated upload checks type and size, uses a signed form and returns only a media URL', async () => {
+test('Authenticated upload validates the image and creates both sizes in the studio store', async () => {
   const cookie = await session();
   const file = readFileSync(
     new URL('../public/images/portfolio/e2er1nlxlpt8ohegope9-840.webp', import.meta.url),
@@ -164,26 +165,23 @@ test('Authenticated upload checks type and size, uses a signed form and returns 
   assert.equal((await request(file)).code, 401);
   assert.equal((await request(Buffer.alloc(100), cookie)).code, 415);
   assert.equal((await request(Buffer.alloc(4000001), cookie)).code, 413);
-  global.fetch = async (url, { body }) => {
-    assert.equal(url, 'https://api.cloudinary.com/v1_1/dm5dsjnjk/image/upload');
-    const id = body.get('public_id');
-    assert.match(id, /^arhos\/[a-f0-9]{64}$/);
-    assert.match(body.get('signature'), /^[a-f0-9]{64}$/);
-    assert.equal(body.get('overwrite'), 'false');
-    assert.equal(body.get('asset_folder'), 'arhos-web');
-    assert.equal(body.get('file').size, file.length);
-    return Response.json({
-      public_id: id,
-      secure_url: 'https://res.cloudinary.com/dm5dsjnjk/image/upload/v123/' + id + '.webp',
-      format: 'webp',
-      width: 840,
-      height: 470,
-    });
-  };
-  const result = await request(file, cookie);
-  assert.equal(result.code, 200);
-  assert.deepEqual(Object.keys(result.value), ['url']);
-  assert.match(result.value.url, /\/v123\/arhos\//);
+  const paths = [];
+  const result = await upload(file, async (path, bytes, options) => {
+    assert.equal(options.storeId, storeId);
+    assert.equal(options.access, 'public');
+    const info = await sharp(bytes).metadata();
+    assert.equal(info.format, 'webp');
+    assert.equal(info.exif, undefined);
+    assert.ok(info.width <= (path.endsWith('-840.webp') ? 840 : 2048));
+    paths.push(path);
+    return { url: mediaOrigin + '/' + path };
+  });
+  assert.equal(paths.length, 2);
+  assert.ok(paths.some((p) => p.endsWith('-840.webp')));
+  assert.ok(validImage(result.url));
+  assert.equal(validImage(result.url.replace('dlxz9en8ucxehgrj', 'otherstore')), false);
+  assert.equal(validImage(result.url + '?x=1'), false);
+  assert.deepEqual(Object.keys(result), ['url']);
 });
 test('Internal failures are not returned to the browser', async () => {
   const cookie = await session();
@@ -213,16 +211,16 @@ test('Missing server configuration prevents admin access', async () => {
     process.env.ARHOS_ADMIN_PASSWORD = password;
   }
 });
-test('Anonymous and authenticated requests cannot upload with missing Cloudinary settings', async () => {
+test('Anonymous and authenticated requests cannot upload with a missing portfolio store', async () => {
   const cookie = await session();
-  delete process.env.CLOUDINARY_API_SECRET;
+  delete process.env.BLOB_STORE_ID;
   try {
     assert.equal((await request(Buffer.alloc(100))).code, 401);
     assert.equal((await request(Buffer.alloc(100), cookie)).code, 503);
     global.fetch = async () => githubFile();
     assert.equal((await request({ action: 'load' }, cookie)).value.uploadsReady, false);
   } finally {
-    process.env.CLOUDINARY_API_SECRET = 'test-secret';
+    process.env.BLOB_STORE_ID = storeId;
   }
 });
 test('The selected introduction, cover and captions survive a bilingual edit', () => {
@@ -240,25 +238,15 @@ test('The selected introduction, cover and captions survive a bilingual edit', (
   }
 });
 
-test('Server refuses an oversized portfolio and invalid photo metadata from the provider', async () => {
+test('Server refuses an oversized portfolio and oversized image dimensions', async () => {
   const cookie = await session();
   const oversized = await request({ action: 'publish', projects, version }, cookie, {
     'content-length': '950001',
   });
   assert.equal(oversized.code, 413);
-  const bytes = readFileSync(
-    new URL('../public/images/portfolio/e2er1nlxlpt8ohegope9-840.webp', import.meta.url),
-  );
-  global.fetch = async (url, { body }) => {
-    const id = body.get('public_id');
-    return Response.json({
-      public_id: id,
-      secure_url: 'https://res.cloudinary.com/dm5dsjnjk/image/upload/v123/' + id + '.webp',
-      format: 'webp',
-      width: 9999,
-      height: 470,
-    });
-  };
+  const bytes = await sharp({ create: { width: 2561, height: 14, channels: 3, background: 'white' } })
+    .webp()
+    .toBuffer();
   assert.equal((await request(bytes, cookie)).code, 422);
 });
 test('Per-session publication budget resets after one minute', async (t) => {

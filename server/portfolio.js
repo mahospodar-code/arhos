@@ -1,6 +1,11 @@
-export const cloudName = 'dm5dsjnjk';
+// The public store ID is fixed so an unrelated Vercel Blob account cannot serve portfolio images.
+export const storeId = 'store_DlxZ9EN8UCxEhGrJ';
+export const mediaOrigin = 'https://' + storeId.slice(6).toLowerCase() + '.public.blob.vercel-storage.com';
+const cloudName = 'dm5dsjnjk';
 const cdnPrefix = 'https://res.cloudinary.com/' + cloudName + '/image/upload/';
 export function validImage(url) {
+  if (typeof url === 'string' && url.startsWith(mediaOrigin + '/portfolio/v1/'))
+    return /^[a-f0-9]{64}\.webp$/.test(url.slice((mediaOrigin + '/portfolio/v1/').length));
   return (
     typeof url === 'string' &&
     url.length <= 250 &&

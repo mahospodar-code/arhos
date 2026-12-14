@@ -172,7 +172,7 @@ function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: strin
   function create() {
     const p = newProject(nextId.current++);
     edit([...projects, p]);
-    choose(p.id, true);
+    choose(p.id);
   }
   function removePhoto(url: string) {
     const next = changeImages(
@@ -229,7 +229,9 @@ function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: strin
     } finally {
       if (added.length)
         setNotice(
-          'Pridané fotografie: ' + added.length + '. Na server sa odošlú až po potvrdení publikovania.',
+          'Počet pridaných fotografií je ' +
+            added.length +
+            '. Na server sa odošlú až po potvrdení publikovania.',
         );
       setError(failures.join('\n'));
       setBusy(false);
@@ -291,7 +293,7 @@ function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: strin
       } catch {
         setError('Zmeny sú na GitHube, ale prehliadač neodstránil starý koncept.');
       }
-      setNotice('GitHub prijal zmeny. Po úspešnom nasadení na Verceli sa zobrazia na webe.');
+      setNotice('Zmeny sú uložené. Web sa aktualizuje, zvyčajne do dvoch minút.');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         leave(e.message);
@@ -519,6 +521,30 @@ function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: strin
                 </button>
               </div>
               <fieldset disabled={busy || stale || saving} className="min-w-0">
+                {tab === 'photos' && !base.projects.some((p) => p.id === current.id) && (
+                  <div className="admin-fields mb-6 grid gap-4 sm:grid-cols-2" key={current.id}>
+                    <label>
+                      Názov projektu *
+                      <input
+                        autoFocus={!current.title}
+                        placeholder="Napr. Dom pod lesom"
+                        maxLength={80}
+                        required
+                        value={current.title}
+                        onChange={(e) => change({ title: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Lokalita
+                      <input
+                        placeholder="Mesto alebo obec"
+                        maxLength={100}
+                        value={current.location}
+                        onChange={(e) => change({ location: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                )}
                 {tab === 'photos' ? (
                   <Photos
                     key={current.id}
@@ -577,11 +603,11 @@ function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: strin
                 Lokálny náhľad ukladá koncepty iba do tohto prehliadača. Živé portfólio sa tu nedá zmeniť.
               </p>
             ) : pending > 0 && !base.uploadsReady ? (
-              <p role="alert">Na serveri chýbajú kľúče Cloudinary. Fotografie zostanú v koncepte.</p>
+              <p role="alert">Úložisko nie je pripojené. Fotografie zostanú v koncepte.</p>
             ) : (
               <p className="text-mut">
-                Fotografie sa uložia na Cloudinary. Potvrdením odošlete všetky zmeny do verejného repozitára
-                a spustíte nasadenie webu.
+                {pending > 0 && 'Nové fotografie sa uložia do verejného úložiska portfólia. '}Potvrdením
+                zverejníte všetky úpravy. Aktualizácia webu chvíľu potrvá.
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-3">

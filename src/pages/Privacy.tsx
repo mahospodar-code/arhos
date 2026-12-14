@@ -86,8 +86,8 @@ export default function Privacy() {
         <Block title={t({ sk: 'Kto ďalší k údajom pristupuje', en: 'Other parties with access' })}>
           <p>
             {t({
-              sk: 'Formspree (doručenie správy z formulára), Google (e-mailová schránka a so súhlasom Google Analytics) Cloudinary (doručovanie nových fotografií) a Vercel (prevádzka webu). Títo poskytovatelia môžu údaje spracúvať aj mimo EÚ. Prenos zabezpečujú zárukami podľa kapitoly V GDPR. Údaje nepredávame ani nepoužívame na reklamu.',
-              en: 'Formspree delivers messages, Google provides email and, with consent, analytics, Cloudinary serves new photographs and Vercel hosts this website. These providers may process information outside the EU using safeguards under Chapter V GDPR. We do not sell your information or use it for advertising.',
+              sk: 'Formspree (doručenie správy z formulára), Google (e-mailová schránka a so súhlasom Google Analytics) Cloudinary (pôvodné fotografie) a Vercel (prevádzka webu a doručovanie nových fotografií). Títo poskytovatelia môžu údaje spracúvať aj mimo EÚ. Prenos zabezpečujú zárukami podľa kapitoly V GDPR. Údaje nepredávame ani nepoužívame na reklamu.',
+              en: 'Formspree delivers messages, Google provides email and, with consent, analytics, Cloudinary stores earlier photographs and Vercel hosts the website and serves new images. These providers may process information outside the EU using safeguards under Chapter V GDPR. We do not sell your information or use it for advertising.',
             })}
           </p>
         </Block>

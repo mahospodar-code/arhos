@@ -81,22 +81,9 @@ export function useMorphNavigate() {
 /* ---------- logo ---------- */
 
 export function Logo({ className = '' }: { className?: string }) {
-  const { t } = useLanguage();
   return (
-    <span className={`inline-flex items-center gap-2.5 align-middle ${className}`}>
-      <svg
-        viewBox="0 0 151.44 183.76"
-        className="h-[31px] w-auto shrink-0 md:h-[38px]"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <rect x="0.12" y="164.09" width="151.19" height="19.52" />
-        <polygon points="151.19 144.93 122.95 144.89 75.79 54.42 75.72 54.29 28.49 144.89 0.25 144.93 75.72 0.32 151.19 144.93" />
-      </svg>
-      <span className="text-[26px] leading-none font-[730] tracking-[.02em] md:text-[32px]">ARHOS</span>
-      <span className="ml-3 hidden border-l border-current/40 pl-5 text-[13px] leading-[1.14] font-medium whitespace-pre-line sm:block">
-        {t({ sk: 'Architektonický\nateliér', en: 'Architecture\nstudio' })}
-      </span>
+    <span className={`atelier-logo ${className}`}>
+      <img src="/images/logo-arhos.png" width={743} height={247} alt="ARHOS ATELIER" />
     </span>
   );
 }

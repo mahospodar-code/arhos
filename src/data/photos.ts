@@ -10,16 +10,20 @@ export function caption(url: string, project?: Project) {
 }
 export const photoId = (url: string) => url.split('/').pop()!.split('.')[0];
 
-// Keep local copies of the original portfolio. New uploads use the existing Cloudinary pipeline.
+// Keep local copies of the original portfolio. New uploads have large and small WebP renditions in the studio’s Vercel store.
 export function photo(url: string, layout = '100vw') {
   const id = photoId(url);
   const local = entries[id];
   const base = '/images/portfolio/' + id;
   const src = local ? base + '.webp' : cld(url, 1800);
-  const small = local ? base + '-840.webp' : cld(url, 840);
+  const stored = url.startsWith('https://dlxz9en8ucxehgrj.public.blob.vercel-storage.com/portfolio/v1/');
+  const small = local ? base + '-840.webp' : stored ? url.replace(/\.webp$/, '-840.webp') : cld(url, 840);
   return {
     src,
-    srcSet: small === src ? undefined : small + ' 840w, ' + src + ' ' + (local?.w ?? 1800) + 'w',
+    srcSet:
+      small === src
+        ? undefined
+        : small + ' 840w, ' + src + ' ' + (local?.w ?? (stored ? 2048 : 1800)) + 'w',
     sizes: layout,
     width: local?.w,
     height: local?.h,

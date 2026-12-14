@@ -284,7 +284,5 @@
     min-width: 0;
     width: min(27%, 44px);
   }
-  .studio-header a:first-child > span > span:last-child {
-    display: none;
-  }
+
 }
