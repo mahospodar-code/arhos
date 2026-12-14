@@ -33,7 +33,7 @@ V projekte **arhos** na Verceli nastavte tieto serverové premenné iba pre Prod
 | --- | --- |
 | `ARHOS_ADMIN_PASSWORD` | Nové, jedinečné, náhodné heslo zo správcu hesiel. Odporúčaných 32 alebo viac znakov, aplikácia vyžaduje 24 až 512. |
 | `GITHUB_TOKEN` | Samostatný fine-grained token pre `mahospodar-code/arhos` s právom Contents na čítanie a zápis. Musí mať povolený zápis do vetvy `main`. |
-| `CLOUDINARY_API_KEY` | API kľúč prostredia Cloudinary `dm5dsjnjk`. |
+| `CLOUDINARY_API_KEY` | API kľúč prostredia Cloudinary `dm5dsjnjk` s rolou Media Library User a oprávnením Contributor pre priečinok `arhos-web`. |
 | `CLOUDINARY_API_SECRET` | Tajný kľúč zodpovedajúci tomuto API kľúču. |
 
 Predvolené hodnoty `GITHUB_REPO_OWNER` a `GITHUB_REPO_NAME` sú v [.env.example](.env.example). Obe sú voliteľné. Bez GitHub tokenu alebo platného nastavenia hesla zostane správa zamknutá. Bez kľúčov Cloudinary bude možné upravovať existujúce texty a poradie, no nahrávanie nových obrázkov zostane zamknuté.
@@ -43,7 +43,7 @@ Predvolené hodnoty `GITHUB_REPO_OWNER` a `GITHUB_REPO_NAME` sú v [.env.example
 1. Skontrolujte poslednú verziu portfólia vo vetve `main` a zachovajte aj prípadné novšie úpravy. Pred nasadením spustite `npm ci`, `npm test`, `npm audit` a `npm run build`.
 2. Vytvorte nové heslo. Staré heslo považujte za potenciálne zverejnené, ak sa použilo s predponou `VITE_`. [Vite sprístupňuje tieto hodnoty klientovi](https://vite.dev/guide/env-and-mode). Odstráňte prípadné staré `VITE_ADMIN_PASSWORD` a `ADMIN_PASSWORD`, obmedzte prístup k starým nasadeniam a zrušte predošlé nepotrebné tokeny. Zapnite dvojfaktorové overenie na GitHube, Verceli aj Cloudinary.
 3. Na Verceli nastavte zdieľané obmedzenie počtu požiadaviek podľa IP pre `POST /api/login`, napríklad 6 požiadaviek za 5 minút. Vstavaná ochrana aplikácie počíta pokusy len v pamäti jednotlivej inštancie. Na `/api/publish` neposielajte rovnaký nízky limit, touto cestou idú aj jednotlivé snímky.
-4. Nasaďte aktuálny kód s novými premennými. Pri prechode v Cloudinary vypnite starú nepodpísanú predvoľbu `arhos_unsigned` a odstráňte prípadné `VITE_CLOUDINARY_UPLOAD_PRESET` a `VITE_CLOUDINARY_CLOUD_NAME`. Skontrolujte aj iné nepotrebné verejné predvoľby. Nová verzia používa [podpis vytvorený na serveri](https://cloudinary.com/documentation/authentication_signatures).
+4. Nasaďte aktuálny kód s novými premennými. Pri prechode v Cloudinary vypnite starú nepodpísanú predvoľbu `arhos_web` a odstráňte prípadné `VITE_CLOUDINARY_UPLOAD_PRESET` a `VITE_CLOUDINARY_CLOUD_NAME`. Skontrolujte aj iné nepotrebné verejné predvoľby. Nová verzia používa [podpis vytvorený na serveri](https://cloudinary.com/documentation/authentication_signatures).
 5. Na produkčnej doméne overte prihlásenie a odhlásenie. Pri prvej schválenej úprave skontrolujte nahratie, zmenu na GitHube, dokončenie nasadenia, obe jazykové verzie a mobilné zobrazenie. Po zmene serverových premenných treba vytvoriť nové nasadenie.
 
 Prihlásenie je určené jednému správcovi. Podpísaná cookie `__Host-arhos` platí dve hodiny a používa HttpOnly, Secure a SameSite=Strict. Odhlásenie ju zmaže v danom prehliadači. Pri podozrení na únik zmeňte heslo a nasaďte novú verziu, čím zneplatníte aj ostatné relácie na tejto verzii. Samostatné odvolanie jednej skopírovanej relácie server neuchováva.

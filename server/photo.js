@@ -20,6 +20,7 @@ export async function upload(bytes) {
   const id = 'arhos/' + createHash('sha256').update(bytes).digest('hex');
   const params = {
     allowed_formats: 'jpg,webp',
+    asset_folder: 'arhos-web',
     overwrite: 'false',
     public_id: id,
     timestamp: String(Math.floor(Date.now() / 1000)),

@@ -170,6 +170,7 @@ test('Authenticated upload checks type and size, uses a signed form and returns 
     assert.match(id, /^arhos\/[a-f0-9]{64}$/);
     assert.match(body.get('signature'), /^[a-f0-9]{64}$/);
     assert.equal(body.get('overwrite'), 'false');
+    assert.equal(body.get('asset_folder'), 'arhos-web');
     assert.equal(body.get('file').size, file.length);
     return Response.json({
       public_id: id,
