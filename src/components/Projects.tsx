@@ -1,58 +1,85 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Container, Dimension, Reveal, SectionHead, useMorphNavigate } from './ui';
-import { areaLabel, cld, cover, projects, withPlace, type Project } from '../data/site';
-
-function ProjectCard({ p, ratio, w }: { p: Project; ratio: string; w: number }) {
-  const area = areaLabel(p);
-  const morph = useMorphNavigate();
-  const to = `/projekt/${p.id}`;
-  return (
-    <Link to={to} onClick={(e) => morph(e, to)} className="group block">
-      <Reveal clip>
-        <div data-morph className={`relative overflow-hidden bg-paper2 ${ratio}`}>
-          <img
-            src={cld(cover(p), w)}
-            alt={withPlace(p)}
-            loading="lazy"
-            className="h-full w-full object-cover transition-[scale] duration-600 ease-[ease] motion-safe:group-hover:scale-[1.03]"
-          />
-        </div>
-      </Reveal>
-      <Reveal>
-        <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 className="font-disp text-xl tracking-tight transition-colors group-hover:text-acc md:text-2xl">
-            {p.title}
-          </h3>
-          <span className="label !tracking-[0.16em] tabular-nums">
-            {[p.location, p.year].filter(Boolean).join(' · ')}
-          </span>
-        </div>
-        {area && <Dimension value={area} className="mt-3" />}
-        <span className="label mt-3 block">{p.category}</span>
-      </Reveal>
-    </Link>
-  );
-}
+import { useLanguage } from '../hooks/useLanguage';
+import { photo } from '../data/photos';
+import { sections } from '../data/translations';
+import { areaLabel, cover, withPlace } from '../data/site';
+import { Arrow, Container, useMorphNavigate } from './ui';
+import { number } from './Pager';
 
 export default function Projects() {
-  if (projects.length === 0) return null;
+  const { t, projects } = useLanguage();
+  const [filterId, setFilterId] = useState<number | null>(null);
+  const morph = useMorphNavigate();
+  if (!projects.length) return null;
+  const types = projects.filter(
+    (p, index) => projects.findIndex((x) => x.category === p.category) === index,
+  );
+  const filter = types.find((p) => p.id === filterId)?.category;
+  const visible = filter ? projects.filter((p) => p.category === filter) : projects;
+
   return (
-    <section id="projekty" className="scroll-mt-20 bg-paper2/60 py-24 md:py-32">
+    <section id="projekty" className="page-section">
       <Container>
-        <SectionHead label="Vybrané projekty" />
-        <div className="mt-14 grid grid-cols-12 gap-y-16 md:gap-x-10">
-          {/* striedavý rytmus: široký 4:3 vľavo, užší 4:5 vpravo posunutý nižšie — pre ľubovoľný počet */}
-          {projects.map((p, i) =>
-            i % 2 === 0 ? (
-              <div key={p.id} className="col-span-12 md:col-span-7">
-                <ProjectCard p={p} ratio="aspect-[4/3]" w={1400} />
-              </div>
-            ) : (
-              <div key={p.id} className="col-span-12 md:col-span-5 md:mt-32">
-                <ProjectCard p={p} ratio="aspect-[4/5]" w={1000} />
-              </div>
-            ),
+        <div className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 md:mb-14">
+          <h2 className="headline">
+            {t(sections[0])}
+            <sup
+              className="ml-3 align-top font-body text-base leading-7 tracking-normal text-mut"
+              aria-live="polite"
+            >
+              ({number(visible.length)})
+            </sup>
+          </h2>
+          {types.length > 1 && (
+            <div
+              className="flex flex-wrap gap-x-6 text-sm font-semibold md:gap-x-8"
+              role="group"
+              aria-label={t({ sk: 'Kategória projektu', en: 'Project category' })}
+            >
+              {[{ id: null, category: t({ sk: 'Všetky', en: 'All' }) }, ...types].map(
+                ({ id, category }) => (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={filterId === id}
+                    onClick={() => setFilterId(id)}
+                    className="cursor-pointer py-3 text-mut underline-offset-8 transition-colors hover:text-ink aria-pressed:text-ink aria-pressed:underline"
+                  >
+                    {category}
+                  </button>
+                ),
+              )}
+            </div>
           )}
+        </div>
+        <div className="grid gap-x-[2.4vw] gap-y-14 md:grid-cols-2 md:gap-y-20">
+          {visible.map((p) => {
+            const to = '/projekt/' + p.id;
+            return (
+              <Link key={p.id} to={to} onClick={(e) => morph(e, to)} className="group enter-soft block">
+                <div data-morph className="aspect-[1.3] overflow-hidden bg-paper2">
+                  <img
+                    {...photo(cover(p), '(min-width: 768px) 46vw, 100vw')}
+                    loading="lazy"
+                    alt={withPlace(p)}
+                    className="size-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.035]"
+                  />
+                </div>
+                <div className="mt-5 flex items-start justify-between gap-5">
+                  <div>
+                    <h3 className="font-disp text-[clamp(1.65rem,2.4vw,3rem)] leading-tight tracking-[-.035em]">
+                      {p.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-mut md:text-base">
+                      {[p.location, areaLabel(p), p.year].filter(Boolean).join('   /   ')}
+                    </p>
+                  </div>
+                  <Arrow className="mt-1 shrink-0 -rotate-45 text-3xl transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </Container>
     </section>

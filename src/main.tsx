@@ -5,6 +5,13 @@ import App from './App';
 import { installContactTracking } from './analytics';
 import './index.css';
 
+document.documentElement.classList.add('js');
+if (location.pathname.toLowerCase().startsWith('/admin') && !document.querySelector('meta[name=robots]')) {
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex, nofollow';
+  document.head.appendChild(robots);
+}
 installContactTracking();
 
 createRoot(document.getElementById('root')!).render(

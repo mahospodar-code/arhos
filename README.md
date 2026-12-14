@@ -1,27 +1,37 @@
-# ARHOS ateliér — www.arhos.sk
+# ARHOS ateliér
 
-Web architektonického ateliéru ARHOS (v2). React 19 + Vite 7 + Tailwind CSS 4 + TypeScript, nasadené na Verceli.
+Portfólio architektonického ateliéru ARHOS v slovenčine a angličtine. React 19, Vite 7, Tailwind CSS 4 a TypeScript. Serverové funkcie sú určené pre Vercel.
 
-## Vývoj
+## Lokálny vývoj
+
+Použite Node.js 22.14 alebo novší kompatibilný runtime a npm.
 
 ```bash
-npm install
-npm run dev        # http://localhost:5199
-npm run build      # produkčný build + prerender (dist/)
-npm run preview    # lokálny náhľad dist/
+npm ci
+npm test
+npm run dev -- --host 127.0.0.1
 ```
+
+[Verejný web](http://127.0.0.1:5199/) a [správa portfólia](http://127.0.0.1:5199/admin) fungujú lokálne bez kľúčov. Editor v lokálnom režime ukladá koncepty iba do úložiska prehliadača. Každý port má samostatný koncept.
+
+```bash
+npm audit
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4217 --strictPort
+```
+
+Produkčný náhľad je na [127.0.0.1:4217](http://127.0.0.1:4217/). Testy používajú izolované odpovede GitHubu a Cloudinary. Zostavenie generuje aj statické verejné HTML a mapu stránok. V jeho výstupe skontrolujte výsledok pre každú adresu, pretože generovanie HTML je doplnkový krok.
 
 ## Štruktúra
 
-- `src/data/projects.json` — dáta projektov (názov, lokalita, fotky, popis, `cover` = index titulnej fotky)
-- `src/data/site.ts` — kontakty, sociálne siete, Formspree endpoint
-- `src/components/` — sekcie stránky (Hero, Služby, Projekty, Proces, Kontakt…)
-- `src/pages/` — routy: `/` (Home) a `/projekt/:id` (detail projektu)
-- `scripts/prerender.mjs` — postbuild: statické HTML pre každú routu (SEO/AI crawlery) + generuje `sitemap.xml`
-- `vercel.json` — redirecty (arhos.sk→www, staré URL), SPA rewrite, security headers
+- `src/data/projects.json` obsahuje poradie, obrázky, úvodný záber, titulku, popisy a preklady projektov.
+- `src/data/photos.ts`, `src/data/portfolio.json` a `public/images/portfolio/` zabezpečujú výber záberov a dve veľkosti WebP pre 39 pôvodných vizualizácií. Nové fotografie sa načítavajú z Cloudinary.
+- `src/components/Elevation.tsx` obsahuje štyri ilustračné kresby podľa vizualizácií ateliéru.
+- `src/data/site.ts` obsahuje kontakty, sociálne siete a adresu Formspree.
+- `src/pages/` a `src/components/` tvoria verejnú časť. Editor je v `src/pages/Admin.tsx` a `src/admin/`.
+- `api/login.js`, `api/publish.js` a `server/` zabezpečujú prihlásenie, kontrolu verzie, validáciu obsahu, podpísané nahrávanie aj zápis do GitHubu. Testy sú v `tests/`.
+- `scripts/prerender.mjs` pripraví verejné HTML, samostatnú vstupnú stránku editora a `sitemap.xml`. Súbor `vercel.json` nastavuje smerovanie a bezpečnostné hlavičky.
 
-Ako upravovať obsah bez programovania: pozri [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+## Nasadenie
 
-## Deploy
-
-Push do `main` = automatický deploy na Vercel (build ~2–4 min vrátane prerenderu).
+Pred prvým nasadením nastavte produkčné premenné a ochranu prihlásenia podľa [návodu na správu webu](ADMIN_GUIDE.md). Pri aktívnej integrácii Vercelu zápis na `main` spustí nové nasadenie. To platí aj pre publikovanie cez administráciu.

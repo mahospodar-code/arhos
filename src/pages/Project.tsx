@@ -1,137 +1,203 @@
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Arrow, Container, CTALink, Reveal } from '../components/ui';
-import { areaLabel, cld, cover, projects, withPlace } from '../data/site';
+import { Arrow, Container } from '../components/ui';
+import { number, Pager, useSwipe } from '../components/Pager';
+import { caption, photo } from '../data/photos';
+import { areaLabel, cover, withPlace, type Project } from '../data/site';
+import { labels } from '../data/translations';
+import { useLanguage } from '../hooks/useLanguage';
 import { useMeta } from '../hooks/useMeta';
+
+export function ProjectArticle({
+  project,
+  next,
+  preview = false,
+}: {
+  project: Project;
+  next?: Project;
+  preview?: boolean;
+}) {
+  const { t } = useLanguage();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [index, setIndex] = useState(0);
+  const images = [cover(project), ...project.images.filter((src) => src !== cover(project))];
+  const total = images.length;
+  const step = (dir: number) => setIndex((i) => (i + dir + total) % total);
+  const swipe = useSwipe(step);
+  const alt = (i: number) => {
+    const view = caption(images[i], project);
+    return view
+      ? t(view)
+      : [project.title, t({ sk: 'vizualizácia', en: 'visualisation' }), number(i + 1)].join(' ');
+  };
+  const zoom = (i: number) => {
+    setIndex(i);
+    dialog.current?.showModal();
+  };
+  const meta = [
+    [t({ sk: 'Lokalita', en: 'Location' }), project.location],
+    [t({ sk: 'Rok', en: 'Year' }), project.year],
+    [t({ sk: 'Plocha', en: 'Area' }), areaLabel(project)],
+    [t({ sk: 'Kategória', en: 'Category' }), project.category],
+  ].filter(([, value]) => value);
+
+  return (
+    <article className={preview ? 'pt-5 pb-12' : 'pt-28 md:pt-36'}>
+      <Container>
+        {!preview && (
+          <Link
+            to="/#projekty"
+            className="inline-flex min-h-11 items-center gap-3 text-sm font-semibold hover:text-accdeep"
+          >
+            <Arrow className="rotate-180 text-xl" /> {t(labels.all)}
+          </Link>
+        )}
+        <div className="mt-5 mb-9 flex flex-wrap items-end justify-between gap-7 md:mb-14">
+          <h1 className="headline max-w-[25ch] text-balance [overflow-wrap:anywhere]">{project.title}</h1>
+          <dl className="flex flex-wrap gap-x-[3vw] gap-y-4 pb-1 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
+            {meta.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-mut">{k}</dt>
+                <dd className="mt-1 font-disp text-lg">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="group relative block w-full cursor-zoom-in"
+          onClick={() => zoom(0)}
+        >
+          <img
+            {...photo(images[0])}
+            alt={alt(0)}
+            fetchPriority="high"
+            style={{ viewTransitionName: 'project-image' }}
+            className="aspect-[4/5] max-h-[82svh] w-full bg-paper2 object-cover sm:aspect-video"
+          />
+          <span className="absolute right-4 bottom-4 inline-flex items-center gap-4 bg-paper px-5 py-3.5 text-sm font-semibold md:right-7 md:bottom-7">
+            {t(labels.gallery)} ({number(total)})
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              className="size-4"
+              aria-hidden
+            >
+              <path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6" />
+            </svg>
+          </span>
+        </button>
+        {project.description && (
+          <div className="grid gap-7 py-16 md:grid-cols-12 md:py-24">
+            <h2 className="eyebrow self-start md:col-span-3">
+              {t({ sk: 'O projekte', en: 'The project' })}
+            </h2>
+            <div className="max-w-[61ch] space-y-6 text-lg leading-relaxed md:col-span-8 md:text-xl">
+              {project.description.split(/\n+/).map((text, i) => (
+                <p key={i}>{text}</p>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="columns-1 gap-[2vw] sm:columns-2">
+          {images.slice(1).map((src, i) => (
+            <button
+              type="button"
+              key={src + i}
+              aria-haspopup="dialog"
+              onClick={() => zoom(i + 1)}
+              className="group mb-5 block w-full cursor-zoom-in break-inside-avoid overflow-hidden bg-paper2 sm:mb-[2vw]"
+            >
+              <img
+                {...photo(src, '(min-width: 640px) 46vw, 100vw')}
+                alt={alt(i + 1)}
+                loading="lazy"
+                className="w-full transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
+              />
+            </button>
+          ))}
+        </div>
+        {!preview && (
+          <div className="flex flex-wrap items-center justify-between gap-7 py-16">
+            <Link to="/#kontakt" className="text-link">
+              {t(labels.consult)} <Arrow className="-rotate-45" />
+            </Link>
+            {next && (
+              <Link to={'/projekt/' + next.id} className="group">
+                <span className="text-sm text-mut">{t({ sk: 'Ďalší projekt', en: 'Next project' })}</span>
+                <span className="mt-2 flex items-center gap-6 font-disp text-3xl tracking-tight md:text-5xl">
+                  {next.title} <Arrow className="shrink-0 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            )}
+          </div>
+        )}
+      </Container>
+      <dialog
+        ref={dialog}
+        aria-label={t(labels.gallery) + ' — ' + project.title}
+        className="viewer m-0 h-dvh max-h-none w-screen max-w-none bg-ink text-paper open:flex open:flex-col"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') step(-1);
+          if (e.key === 'ArrowRight') step(1);
+        }}
+      >
+        <div className="gutter flex min-h-16 items-center justify-between gap-5 pt-[env(safe-area-inset-top)]">
+          <p className="text-sm" aria-live="polite">
+            <span className="mr-3 hidden border-r border-paper/40 pr-3 md:inline">{project.title}</span>
+            {alt(index)}
+          </p>
+          <button
+            type="button"
+            className="size-11 shrink-0 cursor-pointer text-4xl font-light"
+            aria-label={t(labels.close)}
+            onClick={() => dialog.current?.close()}
+          >
+            ×
+          </button>
+        </div>
+        <div className="min-h-0 flex-1" {...swipe}>
+          <img {...photo(images[index])} alt={alt(index)} className="size-full object-contain" />
+        </div>
+        <div className="mx-auto w-[min(90%,320px)] pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Pager index={index} total={total} step={step} />
+        </div>
+      </dialog>
+    </article>
+  );
+}
 
 export default function ProjectPage() {
   const { id } = useParams();
-  const idx = projects.findIndex((x) => String(x.id) === id);
-  const p = idx >= 0 ? projects[idx] : undefined;
-
-  useMeta(
-    p
-      ? {
-          title: `${withPlace(p)} | ARHOS ateliér`,
-          description: `${p.description.replace(/\s+/g, ' ').slice(0, 152).trimEnd()}…`,
-          path: `/projekt/${p.id}`,
-          image: cld(cover(p), 1200),
-        }
-      : {
-          title: 'Projekt sa nenašiel — ARHOS ateliér',
-          description: 'Hľadaný projekt neexistuje. Pozrite si vybrané projekty ateliéru ARHOS.',
-          path: '/',
-        },
-  );
-
-  if (!p) {
+  const { projects, t } = useLanguage();
+  const idx = projects.findIndex((p) => String(p.id) === id);
+  const project = projects[idx];
+  const missing = t({ sk: 'Projekt sa nenašiel', en: 'Project not found' });
+  useMeta({
+    title: (project ? withPlace(project) : missing) + ' | ARHOS',
+    description: project?.description?.split('\n')[0] || project?.title || missing,
+    path: project ? '/projekt/' + project.id : '/',
+    image: project && new URL(photo(cover(project)).src, 'https://www.arhos.sk').href,
+  });
+  if (!project) {
     return (
-      <Container className="pt-[160px] pb-24">
-        <p className="label">Projekt sa nenašiel</p>
-        <Link to="/" className="mt-6 inline-flex items-center gap-3 font-disp text-xl hover:text-acc">
-          Späť na úvod <Arrow />
+      <Container className="py-40">
+        <h1 className="headline">{missing}</h1>
+        <Link to="/#projekty" className="text-link mt-7">
+          {t(labels.all)} <Arrow />
         </Link>
       </Container>
     );
   }
-
-  // pri jedinom projekte by „Ďalší projekt“ odkazoval sám na seba
-  const next = projects.length > 1 ? projects[(idx + 1) % projects.length] : undefined;
-  const gallery = p.images.filter((img) => img !== cover(p));
-  const meta: [string, string][] = [
-    ['Lokalita', p.location || '—'],
-    ['Rok', p.year],
-    ['Plocha', areaLabel(p) ?? '—'],
-    ['Kategória', p.category],
-  ];
-
   return (
-    <article className="pt-[120px] md:pt-[150px]">
-      <Container>
-        {/* nad zlomom nič neodkrývame — nadpis, údaje aj hlavná fotka sú tu hneď */}
-        <Link
-          to="/#projekty"
-          className="hit label group inline-flex items-center gap-3 transition-colors hover:!text-acc"
-        >
-          <Arrow className="rotate-180 transition-transform duration-200 ease-out group-hover:-translate-x-1.5" />
-          Všetky projekty
-        </Link>
-        <h1 className="mt-8 max-w-[18ch] font-disp text-[clamp(2.3rem,5.4vw,4.9rem)] leading-[1.02] tracking-[-0.02em] [text-wrap:balance]">
-          {p.title}
-        </h1>
-
-        <dl className="mt-12 grid grid-cols-2 border-y border-line md:grid-cols-4 md:divide-x md:divide-line">
-          {meta.map(([k, v], i) => (
-            <div key={k} className={`py-5 ${i > 0 ? 'md:pl-8' : ''}`}>
-              <dt className="label">{k}</dt>
-              <dd className="mt-2 font-disp text-lg tabular-nums">{v}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <img
-          src={cld(cover(p), 1600)}
-          alt={`${p.title} — hlavný záber`}
-          width={1600}
-          height={900}
-          fetchPriority="high"
-          style={{ viewTransitionName: 'project-image' }}
-          className="mt-12 aspect-[16/9] w-full bg-paper2 object-cover"
-        />
-
-        <div className="mt-16 grid grid-cols-12 md:mt-24 md:gap-x-10">
-          <div className="col-span-12 md:col-span-3">
-            <Reveal>
-              <span className="label">O projekte</span>
-            </Reveal>
-          </div>
-          <div className="col-span-12 mt-6 md:col-span-8 md:mt-0">
-            <Reveal>
-              <p className="max-w-[70ch] text-[16.5px] leading-[1.85] text-ink/85 whitespace-pre-line">
-                {p.description}
-              </p>
-            </Reveal>
-          </div>
-        </div>
-
-        <div className="mt-16 columns-1 gap-6 sm:columns-2 md:mt-24 md:gap-8">
-          {gallery.map((img, i) => (
-            <div key={img} className="mb-6 break-inside-avoid md:mb-8">
-              <img
-                src={cld(img, 1100)}
-                alt={`${p.title} — fotografia ${i + 2}`}
-                loading="lazy"
-                className="w-full bg-paper2"
-              />
-            </div>
-          ))}
-        </div>
-
-        <Reveal className="mt-20 md:mt-28">
-          <div className="flex flex-col items-start justify-between gap-8 border-t border-line py-14 md:flex-row md:items-center">
-            <p className="max-w-[24ch] font-disp text-3xl text-ink md:text-4xl">
-              Predstavujete si niečo podobné?
-            </p>
-            <CTALink to="/#kontakt">Nezáväzná konzultácia</CTALink>
-          </div>
-        </Reveal>
-
-        {next && (
-          <Reveal>
-            <Link
-              to={`/projekt/${next.id}`}
-              className="group flex items-baseline justify-between gap-6 border-t border-line py-10 md:py-14"
-            >
-              <span>
-                <span className="label">Ďalší projekt</span>
-                <span className="mt-3 block font-disp text-2xl tracking-tight transition-colors group-hover:text-acc md:text-4xl">
-                  {next.title}
-                </span>
-              </span>
-              <Arrow className="shrink-0 text-2xl transition-transform duration-200 ease-out group-hover:translate-x-2 md:text-4xl" />
-            </Link>
-          </Reveal>
-        )}
-      </Container>
-    </article>
+    <ProjectArticle
+      key={id}
+      project={project}
+      next={projects.length > 1 ? projects[(idx + 1) % projects.length] : undefined}
+    />
   );
 }

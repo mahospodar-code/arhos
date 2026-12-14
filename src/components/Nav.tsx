@@ -1,143 +1,121 @@
-import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { LogoLink, CTALink, Container } from './ui';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useLanguage } from '../hooks/useLanguage';
+import { sections } from '../data/translations';
 import { SITE } from '../data/site';
+import { Arrow, Container, LogoLink } from './ui';
 
-const LINKS = [
-  { label: 'Projekty', hash: 'projekty' },
-  { label: 'Služby', hash: 'sluzby' },
-  { label: 'Proces', hash: 'proces' },
-  { label: 'Ateliér', hash: 'atelier' },
-  { label: 'Kontakt', hash: 'kontakt' },
-];
+function Languages() {
+  const { language, setLanguage } = useLanguage();
+  return (
+    <div className="flex items-center text-[13px] font-bold">
+      {(['sk', 'en'] as const).map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          lang={lang}
+          aria-pressed={lang === language}
+          aria-label={lang === 'sk' ? 'Slovenčina' : 'English'}
+          className="flex h-11 min-w-9 pointer-coarse:min-w-11 cursor-pointer items-center justify-center uppercase transition-opacity aria-pressed:opacity-100 aria-[pressed=false]:opacity-60 hover:opacity-100"
+          onClick={() => setLanguage(lang)}
+        >
+          {lang}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function Nav() {
+  const { t, projects } = useLanguage();
+  const { pathname, hash } = useLocation();
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  const home = pathname === '/';
+  const menu = useRef<HTMLDialogElement>(null);
+  const home = pathname === '/' && projects.length > 0;
+  const links = sections.filter((item) => item.id !== 'projekty' || projects.length);
+  const close = () => menu.current?.close();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    const onScroll = () => setScrolled(window.scrollY > 26);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
+    const desktop = window.matchMedia('(min-width: 900px)');
+    desktop.addEventListener('change', close);
     return () => {
-      document.body.style.overflow = '';
+      window.removeEventListener('scroll', onScroll);
+      desktop.removeEventListener('change', close);
     };
-  }, [open]);
-
-  useEffect(() => setOpen(false), [pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
-
-  const href = (hash: string) => (home ? `#${hash}` : `/#${hash}`);
+  }, []);
+  useEffect(close, [pathname, hash]);
 
   return (
     <header
-      style={{ viewTransitionName: 'site-header' }}
-      className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top,0px)] transition-colors duration-200 ${
-        open
-          ? 'bg-transparent text-paper'
-          : scrolled
-            ? 'material border-b border-line text-ink'
-            : 'bg-transparent text-ink'
-      }`}
+      className={`masthead fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] ${home && !scrolled ? 'over-image text-paper' : 'border-b border-line bg-paper text-ink'}`}
     >
-      <Container className="flex h-[76px] items-center justify-between">
-        <LogoLink onClick={() => setOpen(false)} className="relative z-[60]" />
-
-        <nav className="hidden items-center gap-9 lg:flex" aria-label="Hlavná navigácia">
-          {LINKS.slice(0, 4).map((l) => (
-            <a
-              key={l.hash}
-              href={href(l.hash)}
-              className="font-disp text-[13px] uppercase tracking-[0.14em] transition-colors hover:text-acc"
-            >
-              {l.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-7 lg:flex">
-          <a
-            href={SITE.phoneHref}
-            className="font-disp text-[13px] tracking-[0.06em] transition-colors hover:text-acc"
+      <Container className="flex items-center justify-between">
+        <LogoLink />
+        <div className="flex items-center gap-1 sm:gap-3 min-[900px]:gap-[4vw]">
+          <nav
+            className="hidden items-center gap-[clamp(2rem,3vw,4rem)] min-[900px]:flex"
+            aria-label={t({ sk: 'Hlavná navigácia', en: 'Main navigation' })}
           >
-            {SITE.phoneDisplay}
-          </a>
-          <CTALink to={home ? '#kontakt' : '/#kontakt'} small>
-            Konzultácia
-          </CTALink>
-        </div>
-
-        {/* mobil: hamburger */}
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-label={open ? 'Zavrieť menu' : 'Otvoriť menu'}
-          className="press relative z-[60] flex h-11 w-11 cursor-pointer flex-col items-center justify-center gap-[7px] lg:hidden"
-        >
-          <span
-            className={`block h-[2px] w-7 bg-current transition-transform duration-250 ease-in-out ${
-              open ? 'translate-y-[4.5px] rotate-45' : ''
-            }`}
-          />
-          <span
-            className={`block h-[2px] w-7 bg-current transition-transform duration-250 ease-in-out ${
-              open ? '-translate-y-[4.5px] -rotate-45' : ''
-            }`}
-          />
-        </button>
-      </Container>
-
-      {/* mobilné menu — príchod 250 ms s kaskádou odkazov, odchod 150 ms bez nej */}
-      <div
-        inert={!open}
-        className={`fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-ink text-paper transition-opacity ease-out lg:hidden ${
-          open ? 'opacity-100 duration-250' : 'pointer-events-none opacity-0 duration-150'
-        }`}
-      >
-        <Container className="flex min-h-full flex-col pt-[calc(100px+env(safe-area-inset-top,0px))] pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]">
-          <nav className="flex flex-col gap-1" aria-label="Mobilná navigácia">
-            {LINKS.map((l, i) => (
-              <a
-                key={l.hash}
-                href={href(l.hash)}
-                onClick={() => setOpen(false)}
-                style={{ transitionDelay: open ? `${60 + i * 40}ms` : '0ms' }}
-                className={`group border-b border-paper/10 py-5 transition-[opacity,translate] duration-300 ease-out ${
-                  open ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 motion-reduce:translate-y-0'
-                }`}
-              >
-                <span className="font-disp text-3xl tracking-tight transition-colors group-hover:text-acc group-active:text-acc">
-                  {l.label}
-                </span>
-              </a>
+            {links.map(({ id, ...title }) => (
+              <Link className="nav-item flex items-center gap-1.5 py-3" key={id} to={'/#' + id}>
+                {t(title)}
+                {id === 'kontakt' && <Arrow className="-rotate-45" />}
+              </Link>
             ))}
           </nav>
-          <div className="mt-auto flex flex-col gap-3">
-            <span className="label-paper">Ozvite sa</span>
-            <a href={SITE.phoneHref} className="font-disp text-xl">
-              {SITE.phoneDisplay}
-            </a>
-            <a href={`mailto:${SITE.email}`} className="font-disp text-lg text-paper/70">
-              {SITE.email}
-            </a>
-            <span className="label-paper mt-4">{SITE.cities}</span>
+          <Languages />
+          <button
+            type="button"
+            aria-label={t({ sk: 'Otvoriť menu', en: 'Open menu' })}
+            aria-haspopup="dialog"
+            onClick={() => menu.current?.showModal()}
+            className="-mr-2 flex size-11 flex-col items-center justify-center gap-[7px] min-[900px]:hidden"
+          >
+            <span className="h-px w-7 bg-current" />
+            <span className="h-px w-7 bg-current" />
+          </button>
+        </div>
+      </Container>
+      <dialog
+        ref={menu}
+        className="mobile-menu m-0 h-dvh max-h-none w-screen max-w-none bg-ink text-paper"
+        aria-label="Menu"
+      >
+        <Container className="flex min-h-full flex-col pt-[env(safe-area-inset-top)] pb-12">
+          <div className="flex h-20 items-center justify-between">
+            <LogoLink onClick={close} />
+            <button
+              type="button"
+              aria-label={t({ sk: 'Zavrieť menu', en: 'Close menu' })}
+              className="-mr-2 size-11 text-4xl font-light"
+              onClick={close}
+            >
+              ×
+            </button>
           </div>
+          <nav className="my-auto py-12">
+            {links.map(({ id, ...title }) => (
+              <Link
+                key={id}
+                onClick={close}
+                to={'/#' + id}
+                className="flex items-center justify-between border-t border-paper/25 py-4 font-disp text-4xl tracking-tight"
+              >
+                {t(title)} <Arrow className="-rotate-45 text-2xl" />
+              </Link>
+            ))}
+          </nav>
+          <a href={SITE.phoneHref} className="py-2.5">
+            {SITE.phoneDisplay}
+          </a>
+          <a href={'mailto:' + SITE.email} className="py-2.5">
+            {SITE.email}
+          </a>
         </Container>
-      </div>
+      </dialog>
     </header>
   );
 }

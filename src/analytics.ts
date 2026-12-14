@@ -1,14 +1,38 @@
-// Google Analytics až po súhlase. index.html definuje gtag a window.loadAnalytics,
-// ktoré skript GA vloží až keď je súhlas uložený (alebo ho návštevník práve dal).
-
-type Gtag = (...args: unknown[]) => void;
+const measurement = 'G-MYGCWPP5NJ';
+let enabled = false;
 
 declare global {
   interface Window {
-    gtag?: Gtag;
-    loadAnalytics?: () => void;
-    __gaLoaded?: boolean;
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: IArguments[];
+    'ga-disable-G-MYGCWPP5NJ'?: boolean;
   }
+}
+
+function enableAnalytics() {
+  if (location.hostname !== 'www.arhos.sk' || location.pathname.toLowerCase().startsWith('/admin')) return;
+  window['ga-disable-G-MYGCWPP5NJ'] = false;
+  enabled = true;
+  if (window.gtag) {
+    window.gtag('consent', 'update', { analytics_storage: 'granted' });
+    return;
+  }
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () {
+    window.dataLayer?.push(arguments);
+  };
+  window.gtag('consent', 'default', {
+    analytics_storage: 'granted',
+    ad_storage: 'denied',
+    ad_personalization: 'denied',
+    ad_user_data: 'denied',
+  });
+  window.gtag('js', new Date());
+  window.gtag('config', measurement);
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurement;
+  document.head.appendChild(script);
 }
 
 const CONSENT_KEY = 'arhos-consent';
@@ -16,7 +40,7 @@ export type Consent = 'granted' | 'denied';
 
 /** Udalosť ide do GA len vtedy, keď je GA načítaná — teda so súhlasom. */
 export function track(event: string, params?: Record<string, string>) {
-  if (window.__gaLoaded) window.gtag?.('event', event, params);
+  if (enabled) window.gtag?.('event', event, params);
 }
 
 export function readConsent(): Consent | null {
@@ -35,10 +59,12 @@ export function saveConsent(consent: Consent) {
     // súkromné okno a pod. — rozhodnutie platí aspoň do zatvorenia stránky
   }
   if (consent === 'granted') {
-    window.loadAnalytics?.();
+    enableAnalytics();
     return;
   }
   // odvolaný súhlas: GA v tejto relácii zastaviť a zmazať jej cookies
+  enabled = false;
+  window['ga-disable-G-MYGCWPP5NJ'] = true;
   window.gtag?.('consent', 'update', { analytics_storage: 'denied' });
   const domain = window.location.hostname.replace(/^www\./, '');
   for (const part of document.cookie.split(';')) {
@@ -57,6 +83,16 @@ export const CONSENT_OPEN_EVENT = 'arhos:consent-open';
  * `placement` povie, ktoré miesto kontakt prinieslo (hlavička, mobilná lišta, sekcia Kontakt…).
  */
 export function installContactTracking() {
+  if (location.pathname.toLowerCase().startsWith('/admin')) return;
+  if (readConsent() === 'granted') enableAnalytics();
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CONSENT_KEY) return;
+    if (event.newValue === 'granted') enableAnalytics();
+    else {
+      enabled = false;
+      window['ga-disable-G-MYGCWPP5NJ'] = true;
+    }
+  });
   document.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest?.('a');
     if (!a) return;

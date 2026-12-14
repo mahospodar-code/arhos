@@ -1,12 +1,13 @@
 # ARHOS ateliér
 
-> Architektonický ateliér pôsobiaci v Michalovciach, Košiciach a Bratislave. Racionálna architektúra, autentický interiér a nadčasový dizajn — od prvej skice po kolaudáciu, vrátane inžinieringu a stavebných povolení.
+> Architektonický ateliér pôsobiaci v Michalovciach, Košiciach a Bratislave. Pracujeme od prvej skice po autorský dozor na stavbe vrátane inžinieringu a povolení.
 
 ARHOS navrhuje rodinné domy, interiéry a rekonštrukcie. Práca ateliéru stojí na logike dispozície, prirodzenom svetle a trvácnych materiáloch. Klient pozná rozsah a cenu každej fázy vopred.
 
 ## Služby
 - Architektonická štúdia: koncept, osadenie na pozemok, dispozície, vizualizácie, rámcový odhad investície
 - Kompletný projekt domu: projekt pre stavebné povolenie, inžiniering a povolenia, realizačný projekt, výkaz výmer
+- Rekonštrukcia domu alebo bytu
 - Interiér a atypický detail: dispozičné a materiálové riešenie, vizualizácie, výkresy atypického nábytku
 - Autorský dozor počas výstavby ku každej službe
 
@@ -15,7 +16,7 @@ ARHOS navrhuje rodinné domy, interiéry a rekonštrukcie. Práca ateliéru stoj
 
 ## Projekty
 - [Rodinný dom HY — Michalovce, 190 m²](https://www.arhos.sk/projekt/1)
-- [Interiér rodinného domu JR — Rozhanovce](https://www.arhos.sk/projekt/2)
+- [Interiér domu JR — Rozhanovce, 132,4 m²](https://www.arhos.sk/projekt/2)
 
 ## Kontakt
 - E-mail: arhos.atelier@gmail.com

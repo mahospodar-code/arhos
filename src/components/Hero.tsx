@@ -1,79 +1,104 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CTALink, Container, Dimension, Reveal, useMorphNavigate } from './ui';
-import { areaLabel, cldFill, cover, featuredProject, withPlace } from '../data/site';
+import { useLanguage } from '../hooks/useLanguage';
+import { caption, photo, selection, viewFor } from '../data/photos';
+import { labels } from '../data/translations';
+import { withPlace } from '../data/site';
+import { Arrow, Container } from './ui';
+import Elevation from './Elevation';
+import { Pager, useSwipe } from './Pager';
 
-const featured = featuredProject;
-// druhá fotka býva farebný záber exteriéru (titulná je ČB portrét); keď chýba, poslúži titulná
-const heroSrc = featured && (featured.images[1] ?? cover(featured));
-
-/** Hero je celý viditeľný hneď — žiadny reveal nad zlomom (LCP fotka nesmie čakať na observer). */
 export default function Hero() {
-  const morph = useMorphNavigate();
+  const { projects, t } = useLanguage();
+  const slides = selection(projects);
+  const [index, setIndex] = useState(0);
+  const stage = useRef<HTMLElement>(null);
+  const count = slides.length;
+  const step = (dir: number) => setIndex((i) => (i + dir + count) % count);
+  const swipe = useSwipe(step);
+
+  useEffect(() => {
+    if (count < 2) return;
+    function keydown(event: KeyboardEvent) {
+      if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return;
+      if (document.querySelector('dialog[open]') || !stage.current) return;
+      if (stage.current.getBoundingClientRect().bottom < innerHeight / 2) return;
+      if (event.target !== document.body && !stage.current.contains(event.target as Node)) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const dir = event.key === 'ArrowRight' ? 1 : -1;
+        setIndex((i) => (i + dir + count) % count);
+      }
+    }
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [count]);
+
+  if (!count)
+    return (
+      <div className="h-20">
+        <h1 className="sr-only">ARHOS</h1>
+      </div>
+    );
+  const { project, url } = slides[index];
+  const view = viewFor(url);
   return (
-    <section className="relative pt-[120px] pb-4 md:pt-[150px] md:pb-8">
-      <Container>
-        <p className="label flex items-center gap-4">
-          <span className="inline-block h-px w-10 bg-ink/40" aria-hidden />
-          Architektonický ateliér — Michalovce · Košice · Bratislava
-        </p>
-
-        <div className="mt-8 grid grid-cols-12 items-end gap-y-10 md:gap-x-10">
-          <h1 className="col-span-12 font-disp text-[clamp(2.6rem,6vw,5.6rem)] leading-[0.98] tracking-[-0.025em] [text-wrap:balance] lg:col-span-8">
-            Premyslené do detailu. Navrhnuté pre{' '}
-            <span className="tracking-[-0.01em] text-acc">ľahký život.</span>
-          </h1>
-          <div className="col-span-12 lg:col-span-4">
-            <p className="max-w-[44ch] text-[16.5px] leading-relaxed text-mut">
-              Rodinné domy, interiéry a rekonštrukcie — od prvej skice po kolaudáciu. Bez
-              katalógových kompromisov a bez improvizácie na stavbe.
+    <section
+      ref={stage}
+      className="stage relative isolate flex items-end overflow-hidden bg-ink text-paper"
+      {...swipe}
+      aria-label={t({ sk: 'Výber z portfólia', en: 'Selected work' })}
+    >
+      <h1 className="sr-only">ARHOS — {t({ sk: 'Architektonický ateliér', en: 'Architecture studio' })}</h1>
+      {slides.map(({ project: p, url: src }, i) => {
+        if (Math.min(Math.abs(index - i), count - Math.abs(index - i)) > 1) return null;
+        const drawing = viewFor(src);
+        const description = caption(src, p);
+        return (
+          <img
+            key={p.id + src}
+            {...photo(src, '(orientation: portrait) 155vh, 100vw')}
+            alt={description ? t(description) : withPlace(p)}
+            aria-hidden={i !== index}
+            fetchPriority={i === index ? 'high' : 'low'}
+            className={`absolute inset-0 -z-20 h-full w-full object-cover transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${index === i ? 'opacity-100' : 'opacity-0'}`}
+            style={{ objectPosition: drawing?.position || 'center' }}
+          />
+        );
+      })}
+      <Container className="stage-caption flex w-full flex-col justify-between gap-10 md:flex-row md:items-end">
+        <div className="min-w-0" aria-live="polite" aria-atomic="true">
+          <div key={index} className="enter-soft">
+            <p className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[.17em] md:text-xs">
+              <span className="h-px w-9 shrink-0 bg-current" aria-hidden />
+              {[project.location, project.year].filter(Boolean).join('   /   ')}
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <CTALink to="#kontakt">Nezáväzná konzultácia</CTALink>
-              <CTALink to="#projekty" variant="ghost">
-                Pozrieť projekty
-              </CTALink>
-            </div>
-            <p className="label mt-5 !tracking-[0.18em]">Odpovieme do 24 hodín</p>
+            <h2
+              className={`mt-5 -ml-[.045em] font-disp leading-none tracking-[-.045em] text-balance [overflow-wrap:anywhere] ${project.title.length > 28 ? 'text-[clamp(2rem,4vw,4.75rem)]' : 'text-[clamp(2.6rem,6.1vw,7.8rem)]'}`}
+            >
+              {project.title}
+            </h2>
           </div>
-        </div>
-
-        {featured && heroSrc && (
-          <Link
-            to={`/projekt/${featured.id}`}
-            onClick={(e) => morph(e, `/projekt/${featured.id}`)}
-            className="group mt-14 block md:mt-20"
-          >
-            <figure>
-              <div data-morph className="overflow-hidden bg-paper2">
-                <picture>
-                  <source media="(min-width: 768px)" srcSet={cldFill(heroSrc, 2000, '16:9')} />
-                  <img
-                    src={cldFill(heroSrc, 900, '4:5', 'south')}
-                    alt={`${withPlace(featured)} — návrh ateliéru ARHOS`}
-                    width={2000}
-                    height={1125}
-                    fetchPriority="high"
-                    className="aspect-[4/5] w-full object-cover transition-[scale] duration-600 ease-[ease] motion-safe:group-hover:scale-[1.02] md:aspect-[16/9]"
-                  />
-                </picture>
-              </div>
-              <Reveal>
-                <figcaption className="mt-5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="label !tracking-[0.16em] transition-colors group-hover:!text-ink">
-                      {withPlace(featured)}
-                    </span>
-                    <span className="label shrink-0 tabular-nums">{featured.year}</span>
-                  </div>
-                  {areaLabel(featured) && (
-                    <Dimension value={areaLabel(featured)!} className="mt-3" />
-                  )}
-                </figcaption>
-              </Reveal>
-            </figure>
+          <Link to={`/projekt/${project.id}`} className="text-link mt-5 md:mt-6">
+            {t(labels.detail)} <Arrow className="-rotate-45" />
           </Link>
-        )}
+        </div>
+        <div className="stage-controls flex shrink-0 flex-col gap-5">
+          {view && (
+            <div key={url} className="drawing enter-soft">
+              <Elevation view={view.drawing} />
+            </div>
+          )}
+          <Pager index={index} total={count} step={step} />
+        </div>
       </Container>
+      <Link
+        to="/#projekty"
+        aria-label={t(labels.all)}
+        className="down-link absolute bottom-4 left-1/2 hidden size-12 -translate-x-1/2 items-center justify-center text-[24px] lg:flex"
+      >
+        <Arrow className="rotate-90" />
+      </Link>
     </section>
   );
 }

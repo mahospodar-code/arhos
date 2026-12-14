@@ -1,18 +1,20 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/mulish';
+@import '@fontsource/questrial';
 
 @theme {
   /* neutrálny „omietkový“ papier namiesto krémovej — fotky v ČB na ňom nesvietia do žlta */
-  --color-paper: #F0EFEB;
-  --color-paper2: #E6E4DF;
+  --color-paper: #f0efeb;
+  --color-paper2: #e6e4df;
   --color-ink: #141310;
-  --color-ink2: #1E1C18;
-  --color-mut: #625E55;
-  --color-line: #D5D2CA;
-  --color-acc: #C45508;
-  --color-accdeep: #9A4303;
+  --color-ink2: #1e1c18;
+  --color-mut: #625e55;
+  --color-line: #d5d2ca;
+  --color-acc: #c45508;
+  --color-accdeep: #9a4303;
 
-  --font-disp: "Questrial", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Mulish", ui-sans-serif, system-ui, sans-serif;
+  --font-disp: 'Questrial', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Mulish Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* pohyb — silné krivky namiesto slabých vstavaných (prepisujú ease-out / ease-in-out utility) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -44,18 +46,6 @@ select {
   touch-action: manipulation;
 }
 
-/* bočný okraj, ktorý pri viewport-fit=cover obíde výrez displeja na šírku */
-.gutter {
-  padding-left: max(1.5rem, env(safe-area-inset-left, 0px));
-  padding-right: max(1.5rem, env(safe-area-inset-right, 0px));
-}
-@media (min-width: 1024px) {
-  .gutter {
-    padding-left: max(3rem, env(safe-area-inset-left, 0px));
-    padding-right: max(3rem, env(safe-area-inset-right, 0px));
-  }
-}
-
 ::selection {
   background: var(--color-ink);
   color: var(--color-paper);
@@ -70,17 +60,13 @@ select {
 .label {
   @apply font-disp uppercase text-[11px] tracking-[0.28em] text-mut;
 }
-.label-paper {
-  @apply font-disp uppercase text-[11px] tracking-[0.28em] text-paper/60;
-}
-
 /* dotyková plocha aspoň 44 px na dotykových zariadeniach — vzhľad a layout ostávajú */
 @media (pointer: coarse) {
   .hit {
     position: relative;
   }
   .hit::after {
-    content: "";
+    content: '';
     position: absolute;
     inset: calc(50% - 22px) -6px;
   }
@@ -125,20 +111,6 @@ select {
   clip-path: inset(100% 0 0 0);
 }
 
-/* kótovacia čiara — dorysuje sa od kóty k zarážkam, keď sa odkryje jej blok */
-.dim-seg {
-  transition: scale 600ms var(--ease-out) 200ms;
-}
-.dim-seg.dim-l {
-  transform-origin: right;
-}
-.dim-seg.dim-r {
-  transform-origin: left;
-}
-.js .reveal:not(.is-in) .dim-seg {
-  scale: 0 1;
-}
-
 /* potvrdenie odoslania formulára */
 .enter-soft {
   transition:
@@ -147,26 +119,6 @@ select {
   @starting-style {
     opacity: 0;
     transform: translateY(8px);
-  }
-}
-.enter-soft.is-leaving {
-  opacity: 0;
-  transform: translateY(4px);
-  transition-duration: 150ms;
-}
-
-/* obrysový nápis v pätičke */
-.wordmark-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px rgb(240 239 235 / 0.22);
-  transition:
-    color 400ms ease,
-    -webkit-text-stroke-color 400ms ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .wordmark-outline:hover {
-    color: rgb(196 85 8 / 0.35);
-    -webkit-text-stroke-color: rgb(196 85 8 / 0.9);
   }
 }
 
@@ -189,20 +141,6 @@ details.faq[open] .faq-x {
 }
 .faq-x {
   transition: transform 200ms var(--ease-in-out);
-}
-
-/* priesvitná hlavička po odrolovaní; pri „menej priehľadnosti“ plná */
-.material {
-  background: rgb(240 239 235 / 0.85);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .material {
-    background: var(--color-paper);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 /* projekt → detail: titulná fotka sa premení na hlavnú fotku (View Transitions API) */
@@ -231,32 +169,16 @@ details.faq[open] .faq-x {
   html {
     scroll-behavior: auto;
   }
-  /* menej pohybu, nie nula: ostáva fade, mizne posun, odkrývanie a kreslenie */
-  .reveal {
-    transition: opacity 300ms ease;
-  }
-  .js .reveal:not(.is-in) {
-    transform: none;
-  }
-  .js .reveal.reveal-clip:not(.is-in) {
-    opacity: 0;
-  }
+  .js .reveal:not(.is-in),
   .js .reveal.reveal-clip:not(.is-in) > * {
+    opacity: 1;
+    transform: none;
     clip-path: none;
-  }
-  .dim-seg {
-    transition: none;
-  }
-  .js .reveal:not(.is-in) .dim-seg {
-    scale: 1;
   }
   .enter-soft {
     @starting-style {
       transform: none;
     }
-  }
-  .enter-soft.is-leaving {
-    transform: none;
   }
   details.faq::details-content {
     transition: none;
@@ -265,4 +187,173 @@ details.faq[open] .faq-x {
   ::view-transition-group(project-image) {
     animation: none;
   }
+}
+
+/* Portfolio */
+.gutter {
+  padding-inline: max(clamp(1.35rem, 4.45vw, 6rem), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.masthead {
+  view-transition-name: site-header;
+  transition:
+    background-color 0.24s,
+    color 0.24s;
+}
+.masthead > .gutter {
+  height: 78px;
+  transition: height 0.35s var(--ease-out);
+}
+.masthead.over-image > .gutter {
+  height: clamp(5rem, 8vw, 8rem);
+}
+.nav-item {
+  position: relative;
+  font-size: 15px;
+  font-weight: 550;
+}
+.nav-item::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 7px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left center;
+  scale: 0 1;
+  transition: scale 0.28s var(--ease-out);
+}
+.nav-item:hover::after {
+  scale: 1;
+}
+.stage {
+  min-height: max(540px, 100svh);
+}
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgb(20 19 16 / 0.65), transparent 26%),
+    linear-gradient(to top, rgb(20 19 16 / 0.78), rgb(20 19 16 / 0.42) 23%, transparent 48%);
+}
+.stage-caption {
+  padding-block: 9rem clamp(4.5rem, 8.3vh, 7rem);
+}
+.stage-controls {
+  width: clamp(258px, 20vw, 340px);
+}
+.drawing {
+  opacity: 0.98;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.65rem;
+  font-size: 15px;
+  min-height: 44px;
+  font-weight: 550;
+  border-bottom: 1px solid currentColor;
+}
+.text-link svg {
+  font-size: 21px;
+  transition: translate 0.25s var(--ease-out);
+}
+.text-link:hover svg {
+  translate: 3px -3px;
+}
+.down-link {
+  transition: translate 0.25s var(--ease-out);
+}
+.down-link:hover {
+  translate: 0 4px;
+}
+.round-control {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 23px;
+  border: 1px solid color-mix(in srgb, currentColor 70%, transparent);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+@media (hover: hover) {
+  .round-control:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+@media (max-width: 767px) {
+  .stage {
+    min-height: max(550px, 100svh);
+  }
+  .stage::before {
+    background:
+      linear-gradient(to bottom, rgb(20 19 16 / 0.57), transparent 24%),
+      linear-gradient(to top, rgb(20 19 16 / 0.86), rgb(20 19 16 / 0.48) 31%, transparent 53%);
+  }
+  .stage-caption {
+    padding-block: 10rem max(1.75rem, env(safe-area-inset-bottom));
+  }
+  .stage-controls {
+    width: 100%;
+  }
+  .drawing {
+    position: absolute;
+    width: min(45vw, 180px);
+    bottom: calc(5.35rem + max(1.75rem, env(safe-area-inset-bottom)));
+    right: 5%;
+  }
+  .round-control {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 390px) {
+  .drawing {
+    width: 38vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.page-section {
+  scroll-margin-top: 78px;
+  padding-block: clamp(4.5rem, 8.5vw, 11rem);
+}
+.headline {
+  font: 400 clamp(3rem, 5.3vw, 7rem)/0.98 var(--font-disp);
+  letter-spacing: -0.05em;
+  margin-left: -0.04em;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.eyebrow::before {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  background: currentColor;
+}
+body:has([data-placement='consent']) footer {
+  padding-bottom: max(9rem, calc(8rem + env(safe-area-inset-bottom)));
 }

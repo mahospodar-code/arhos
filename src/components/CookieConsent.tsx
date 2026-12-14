@@ -1,65 +1,78 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { CONSENT_OPEN_EVENT, readConsent, saveConsent, type Consent } from '../analytics';
+import { useLanguage } from '../hooks/useLanguage';
+import { labels } from '../data/translations';
+import { Container } from './ui';
 
-/**
- * Súhlas s analytikou. Bez súhlasu sa GA vôbec nenačíta. „Nie, ďakujem“ je rovnako
- * ľahké ako „Súhlasím“ a rozhodnutie sa dá zmeniť odkazom v pätičke.
- * Prerender (puppeteer, navigator.webdriver) lištu nevykreslí — nemá byť v statickom HTML.
- */
 export default function CookieConsent() {
-  const [open, setOpen] = useState(() => !navigator.webdriver && readConsent() === null);
-  const [leaving, setLeaving] = useState(false);
+  const { t } = useLanguage();
+  const { pathname } = useLocation();
+  const [unanswered, setUnanswered] = useState(() => readConsent() === null);
+  const [manual, setManual] = useState(false);
+  const [pastIntro, setPastIntro] = useState(false);
 
   useEffect(() => {
-    const reopen = () => {
-      setLeaving(false);
-      setOpen(true);
-    };
+    const reopen = () => setManual(true);
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
   }, []);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!unanswered) return;
+    const stage = document.querySelector('.stage');
+    if (!stage) {
+      setPastIntro(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setPastIntro(!entry.isIntersecting), {
+      rootMargin: '-90px 0px 0px',
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [pathname, unanswered]);
+
+  if (!manual && !(unanswered && pastIntro)) return null;
 
   const decide = (consent: Consent) => {
     saveConsent(consent);
-    setLeaving(true); // odchod 150 ms (rýchlejší než príchod), potom odmontovať
-    window.setTimeout(() => setOpen(false), 200);
+    setUnanswered(false);
+    setManual(false);
   };
 
   return (
-    <div
-      role="region"
-      aria-label="Súhlas s analytikou"
+    <aside
+      aria-label={t(labels.settings)}
       data-placement="consent"
-      className={`enter-soft fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-[max(1rem,env(safe-area-inset-left,0px))] right-[max(1rem,env(safe-area-inset-right,0px))] z-[45] bg-ink p-5 text-paper shadow-[0_8px_30px_rgb(20_19_16/0.25)] md:right-auto md:bottom-6 md:max-w-[400px] ${
-        leaving ? 'is-leaving pointer-events-none' : ''
-      }`}
+      className="enter-soft fixed inset-x-0 bottom-0 z-[45] border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] text-ink"
     >
-      <p className="text-[14px] leading-relaxed text-paper/85">
-        Radi by sme merali návštevnosť cez Google Analytics, aby sme vedeli, čo na webe
-        funguje. Bez vášho súhlasu nemeriame nič.{' '}
-        <Link to="/ochrana-sukromia" className="hit underline underline-offset-2 hover:text-acc">
-          Viac
-        </Link>
-      </p>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => decide('granted')}
-          className="press cursor-pointer bg-paper px-4 py-3 font-disp text-[12px] uppercase tracking-[0.14em] text-ink hover:bg-acc hover:text-paper"
-        >
-          Súhlasím
-        </button>
-        <button
-          type="button"
-          onClick={() => decide('denied')}
-          className="press cursor-pointer border border-paper/30 px-4 py-3 font-disp text-[12px] uppercase tracking-[0.14em] hover:border-acc hover:text-acc"
-        >
-          Nie, ďakujem
-        </button>
-      </div>
-    </div>
+      <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 text-[13px] sm:text-sm">
+        <p>
+          {t({
+            sk: 'Môžeme merať návštevnosť cez Google Analytics? ',
+            en: 'May we measure visits using Google Analytics? ',
+          })}
+          <Link to="/ochrana-sukromia" className="underline underline-offset-2">
+            {t(labels.privacy)}
+          </Link>
+        </p>
+        <div className="flex gap-7 font-semibold">
+          <button
+            type="button"
+            onClick={() => decide('granted')}
+            className="min-h-11 cursor-pointer hover:underline"
+          >
+            {t({ sk: 'Súhlasím', en: 'Accept' })}
+          </button>
+          <button
+            type="button"
+            onClick={() => decide('denied')}
+            className="min-h-11 cursor-pointer hover:underline"
+          >
+            {t({ sk: 'Nie, ďakujem', en: 'No, thanks' })}
+          </button>
+        </div>
+      </Container>
+    </aside>
   );
 }

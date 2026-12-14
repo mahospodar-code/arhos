@@ -7,3 +7,7 @@ dist
 *.log
 eval_review.html
 *.skill
+
+.env.*
+!.env.example
+.vercel/

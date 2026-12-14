@@ -12,16 +12,29 @@ const SITE_URL = 'https://www.arhos.sk';
 const PORT = 41000 + Math.floor(Math.random() * 2000);
 
 const MIME = {
-  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon', '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
 };
 
 const server = createServer(async (req, res) => {
   try {
     const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
     const filePath = join(DIST, urlPath);
+    if (!filePath.startsWith(DIST + '/')) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
     if (urlPath !== '/' && existsSync(filePath) && (await stat(filePath)).isFile()) {
       res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] || 'application/octet-stream' });
       res.end(await readFile(filePath));
@@ -31,7 +44,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     res.end(await readFile(join(DIST, 'index.html')));
   } catch {
-    res.writeHead(500); res.end('error');
+    res.writeHead(500);
+    res.end('error');
   }
 });
 
@@ -49,7 +63,9 @@ async function launchBrowser() {
   }
   // Lokálne (macOS/Windows) použij Chromium dodaný s puppeteer.
   return puppeteer.launch({
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    ...(!existsSync(await puppeteer.executablePath()) && process.platform === 'darwin'
+      ? { channel: 'chrome' }
+      : {}),
     headless: true,
   });
 }
@@ -59,6 +75,18 @@ async function main() {
     console.warn('[prerender] dist/index.html chýba, preskakujem.');
     return;
   }
+
+  // Keep the admin shell independent from the pre-rendered public portfolio.
+  const shell = await readFile(join(DIST, 'index.html'), 'utf8');
+  const adminShell = shell
+    .replace(
+      /<title>.*?<\/title>/,
+      '<meta name="robots" content="noindex, nofollow"><title>Správa portfólia | ARHOS</title>',
+    )
+    .replace(/<meta (?:name="description"|property="og:[^"]*")[^>]*>|<link rel="canonical"[^>]*>/g, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '');
+  await mkdir(join(DIST, 'admin'), { recursive: true });
+  await writeFile(join(DIST, 'admin', 'index.html'), adminShell);
 
   // Routy sa odvodzujú z dát projektov (src/data/projects.json)
   let projects = { sk: [] };
@@ -87,14 +115,20 @@ ${routes
   await writeFile(join(DIST, 'sitemap.xml'), sitemap);
   console.log('[prerender] sitemap.xml —', routes.length, 'URL');
 
-  await new Promise((r) => server.listen(PORT, r));
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const browser = await launchBrowser();
 
   for (const route of routes) {
     const page = await browser.newPage();
     try {
       await page.setViewport({ width: 1366, height: 900 });
-      await page.goto(`http://localhost:${PORT}${route}`, { waitUntil: 'networkidle0', timeout: 30000 });
+      // Never fetch remote images, analytics or other third-party assets during the build.
+      await page.setRequestInterception(true);
+      page.on('request', (request) => {
+        if (request.url().startsWith('http://127.0.0.1:' + PORT + '/')) request.continue();
+        else request.abort();
+      });
+      await page.goto(`http://127.0.0.1:${PORT}${route}`, { waitUntil: 'networkidle0', timeout: 30000 });
       // Preskroluj stránku, nech IntersectionObserver odkryje všetky .reveal sekcie,
       // a vráť sa hore — zachytené HTML má potom celý obsah viditeľný aj bez JS.
       await page.evaluate(async () => {
@@ -102,10 +136,10 @@ ${routes
           let y = 0;
           const step = () => {
             y += 800;
-            window.scrollTo(0, y);
+            window.scrollTo({ top: y, behavior: 'instant' });
             if (y < document.body.scrollHeight) setTimeout(step, 60);
             else {
-              window.scrollTo(0, 0);
+              window.scrollTo({ top: 0, behavior: 'instant' });
               done(undefined);
             }
           };
@@ -117,6 +151,8 @@ ${routes
         document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-in'));
       });
       await new Promise((r) => setTimeout(r, 900)); // doraz na meta + reveal transitions
+      // The visitor's consent state is only known at runtime.
+      await page.evaluate(() => document.querySelector('[data-placement="consent"]')?.remove());
       const html = await page.content();
       const outDir = route === '/' ? DIST : join(DIST, route.replace(/^\//, ''));
       await mkdir(outDir, { recursive: true });
@@ -133,4 +169,9 @@ ${routes
 
 main()
   .catch((e) => console.warn('[prerender] vynechané (build pokračuje):', e.message))
-  .finally(() => { try { server.close(); } catch {} process.exit(0); });
+  .finally(() => {
+    try {
+      server.close();
+    } catch {}
+    process.exit(0);
+  });

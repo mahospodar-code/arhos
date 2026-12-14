@@ -1,41 +1,57 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { track } from '../analytics';
-import { Container, CTAButton, Quiet, Reveal, SectionHead, WhatsAppIcon } from './ui';
+import { useLanguage } from '../hooks/useLanguage';
+import { labels, sections } from '../data/translations';
+import { Container, CTAButton, Arrow } from './ui';
 import { SITE } from '../data/site';
 
 const inputCls =
-  'w-full border-b border-paper/25 bg-transparent py-3.5 text-paper placeholder:text-paper/35 transition-colors focus:border-acc focus:outline-none';
+  'w-full rounded-none border-b border-paper/40 bg-transparent py-3 text-paper placeholder:text-paper/55 transition-colors focus:border-paper focus:outline-none';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="label-paper mb-1 block">{label}</span>
+      <span className="text-sm font-semibold">{label}</span>
       {children}
     </label>
   );
 }
 
-const PROMISES = [
-  'Odpoveď do 24 hodín',
-  'Úvodná konzultácia bez záväzkov',
-  'Osobne v Michalovciach, Košiciach a Bratislave',
+const types = [
+  { sk: 'Rodinný dom', en: 'House' },
+  { sk: 'Rekonštrukcia', en: 'Renovation' },
+  { sk: 'Interiér', en: 'Interior' },
+  { sk: 'Komerčný priestor', en: 'Commercial space' },
+  { sk: 'Iné', en: 'Other' },
 ];
 
-const PROJECT_TYPES = ['Rodinný dom', 'Rekonštrukcia', 'Interiér', 'Komerčný priestor', 'Iné'];
-
 export default function Contact() {
+  const { t, language } = useLanguage();
   const [status, setStatus] = useState<'idle' | 'sending' | 'ok' | 'error'>('idle');
-  // CTA zo sekcie Služby posiela typ projektu cez router state → predvyplníme ho
-  const prefill = (useLocation().state as { typ?: string } | null)?.typ;
-  const typ = prefill && PROJECT_TYPES.includes(prefill) ? prefill : PROJECT_TYPES[0];
+  const location = useLocation();
+  const prefill = (location.state as { typ?: string } | null)?.typ;
+  const typ = types.find((item) => item.sk === prefill)?.sk ?? types[0].sk;
+  const whatsapp =
+    language === 'sk'
+      ? SITE.whatsapp
+      : 'https://wa.me/421910274925?text=' +
+        encodeURIComponent('Hello, I am interested in a consultation.');
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (status === 'sending') return;
+    if (!e.currentTarget.reportValidity()) return;
     setStatus('sending');
     try {
       const data = new FormData(e.currentTarget);
+      if (data.get('_gotcha')) {
+        setStatus('error');
+        return;
+      }
       const res = await fetch(SITE.formspree, {
+        signal: AbortSignal.timeout(20000),
+        credentials: 'omit',
         method: 'POST',
         body: data,
         headers: { Accept: 'application/json' },
@@ -48,167 +64,132 @@ export default function Contact() {
   };
 
   return (
-    <section id="kontakt" className="scroll-mt-20 bg-ink py-24 text-paper md:py-32">
-      <Container>
-        <SectionHead
-          dark
-          label="Kontakt"
-          title={
-            <>
-              Povedzte nám o svojom <Quiet dark>zámere.</Quiet>
-            </>
-          }
-        />
-        <div className="mt-16 grid grid-cols-12 gap-y-16 md:gap-x-10">
-          <div className="col-span-12 lg:col-span-7">
-            {status === 'ok' ? (
-              <div role="status" className="enter-soft border border-paper/15 p-10 md:p-14">
-                <p className="font-disp text-4xl text-paper">Ďakujeme.</p>
-                <p className="mt-5 max-w-[46ch] text-paper/80">
-                  Vaša správa je u nás. Ozveme sa najneskôr do 24 hodín a dohodneme si
-                  nezáväznú konzultáciu.
-                </p>
-              </div>
-            ) : (
-              <Reveal>
-                <form onSubmit={onSubmit} className="grid gap-x-8 gap-y-7 md:grid-cols-2">
-                  <Field label="Meno a priezvisko *">
-                    <input name="name" required autoComplete="name" className={inputCls} placeholder="Jana Nováková" />
-                  </Field>
-                  <Field label="E-mail *">
-                    <input
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      className={inputCls}
-                      placeholder="jana@email.sk"
-                    />
-                  </Field>
-                  <Field label="Telefón">
-                    <input
-                      name="telefon"
-                      type="tel"
-                      autoComplete="tel"
-                      className={inputCls}
-                      placeholder="+421 ..."
-                    />
-                  </Field>
-                  <Field label="Typ projektu">
-                    <div className="relative">
-                      <select
-                        key={typ}
-                        name="typ_projektu"
-                        className={`${inputCls} cursor-pointer appearance-none pr-8 [&>option]:text-ink`}
-                        defaultValue={typ}
-                      >
-                        {PROJECT_TYPES.map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </select>
-                      <svg
-                        viewBox="0 0 16 16"
-                        className="pointer-events-none absolute top-1/2 right-1 h-3 w-3 -translate-y-1/2 text-paper/50"
-                        aria-hidden
-                      >
-                        <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="1.5" fill="none" />
-                      </svg>
-                    </div>
-                  </Field>
-                  <div className="md:col-span-2">
-                    <Field label="Správa *">
-                      <textarea
-                        name="message"
-                        required
-                        rows={4}
-                        className={`${inputCls} resize-none`}
-                        placeholder="Plánujem novostavbu v okrese Michalovce, pozemok už máme…"
-                      />
-                    </Field>
-                    <p className="mt-2 text-[12.5px] text-paper/55">
-                      Stručne: typ stavby, lokalita a fáza, v ktorej ste. O zvyšok sa postaráme.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-6 md:col-span-2">
-                    <CTAButton disabled={status === 'sending'}>
-                      {status === 'sending' ? 'Odosielam…' : 'Odoslať a prekonzultovať'}
-                    </CTAButton>
-                    {status === 'error' && (
-                      <p role="alert" className="text-[14px] text-acc">
-                        Nepodarilo sa odoslať. Skúste to znova, alebo napíšte priamo na{' '}
-                        <a href={`mailto:${SITE.email}`} className="underline">
-                          {SITE.email}
-                        </a>
-                        .
-                      </p>
-                    )}
-                  </div>
-                  <p className="text-[12px] text-paper/55 md:col-span-2">
-                    Údaje použijeme len na odpoveď na váš dopyt.{' '}
-                    <Link to="/ochrana-sukromia" className="hit underline underline-offset-2 hover:text-acc">
-                      Ochrana súkromia
-                    </Link>
-                  </p>
-                </form>
-              </Reveal>
-            )}
+    <section id="kontakt" className="page-section bg-ink text-paper">
+      <Container className="grid gap-y-16 lg:grid-cols-2 lg:gap-x-[5vw]">
+        <div>
+          <h2 className="headline">{t(sections[3])}</h2>
+          <p className="mt-8 max-w-[38ch] text-lg leading-relaxed text-paper/80">
+            {t({
+              sk: 'Napíšte nám, čo a kde plánujete. Do 24 hodín sa vám ozveme a dohodneme si nezáväznú konzultáciu.',
+              en: 'Tell us what you have in mind and where. We’ll get back to you within 24 hours to arrange an initial consultation.',
+            })}
+          </p>
+          <div className="mt-10 flex flex-col items-start font-disp text-[clamp(1.45rem,2.4vw,3rem)] leading-tight tracking-tight">
+            <a href={'mailto:' + SITE.email} className="py-2 hover:underline">
+              {SITE.email}
+            </a>
+            <a href={SITE.phoneHref} className="py-2 hover:underline">
+              {SITE.phoneDisplay}
+            </a>
           </div>
-
-          <div className="col-span-12 lg:col-span-4 lg:col-start-9">
-            <Reveal delay={120}>
-              <h3 className="label-paper">Radšej priamo?</h3>
-              <a
-                href={SITE.phoneHref}
-                className="hit mt-5 block font-disp text-3xl tracking-tight transition-colors hover:text-acc"
-              >
-                {SITE.phoneDisplay}
-              </a>
-              <a
-                href={`mailto:${SITE.email}`}
-                className="hit mt-2 block text-paper/70 transition-colors hover:text-acc"
-              >
-                {SITE.email}
-              </a>
-              <a
-                href={SITE.whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="press mt-7 inline-flex items-center gap-3 border border-paper/30 px-6 py-4 font-disp text-[12.5px] uppercase tracking-[0.16em] hover:border-acc hover:text-acc"
-              >
-                <WhatsAppIcon /> Napíšte na WhatsApp
-              </a>
-              <ul className="mt-10">
-                {PROMISES.map((p) => (
-                  <li
-                    key={p}
-                    className="flex items-start gap-3 border-t border-paper/15 py-3.5 text-[14px] text-paper/80"
-                  >
-                    <span className="mt-[10px] h-px w-3 shrink-0 bg-paper/40" aria-hidden />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-10 flex gap-8">
-                <a
-                  href={SITE.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hit label-paper transition-colors hover:!text-acc"
-                >
-                  Instagram ↗
-                </a>
-                <a
-                  href={SITE.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hit label-paper transition-colors hover:!text-acc"
-                >
-                  Facebook ↗
-                </a>
-              </div>
-            </Reveal>
-          </div>
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="text-link mt-4">
+            WhatsApp <Arrow className="-rotate-45" />
+          </a>
         </div>
+        {status === 'ok' ? (
+          <div role="status" className="enter-soft self-start border-t border-paper/40 pt-8">
+            <p className="font-disp text-4xl">
+              {t({ sk: 'Ďakujeme za správu.', en: 'Thank you for your message.' })}
+            </p>
+            <p className="mt-5 text-paper/80">
+              {t({ sk: 'Ozveme sa vám do 24 hodín.', en: 'We’ll reply within 24 hours.' })}
+            </p>
+          </div>
+        ) : (
+          <form
+            method="post"
+            action={SITE.formspree}
+            onSubmit={onSubmit}
+            className="grid gap-x-8 gap-y-8 md:grid-cols-2"
+          >
+            <input name="_gotcha" tabIndex={-1} autoComplete="off" type="text" hidden />
+            <Field label={t({ sk: 'Meno a priezvisko *', en: 'Full name *' })}>
+              <input
+                name="name"
+                maxLength={120}
+                pattern=".*\S.*"
+                required
+                autoComplete="name"
+                className={inputCls}
+              />
+            </Field>
+            <Field label={t({ sk: 'E-mail *', en: 'Email *' })}>
+              <input
+                name="email"
+                maxLength={254}
+                type="email"
+                required
+                autoComplete="email"
+                className={inputCls}
+              />
+            </Field>
+            <Field label={t({ sk: 'Telefón', en: 'Phone' })}>
+              <input name="telefon" maxLength={32} type="tel" autoComplete="tel" className={inputCls} />
+            </Field>
+            <Field label={t({ sk: 'Typ projektu', en: 'Project type' })}>
+              <select
+                key={typ}
+                name="typ_projektu"
+                className={inputCls + ' cursor-pointer [&>option]:bg-ink'}
+                defaultValue={typ}
+              >
+                {types.map((item) => (
+                  <option key={item.sk} value={item.sk}>
+                    {t(item)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="md:col-span-2">
+              <Field label={t({ sk: 'Správa *', en: 'Message *' })}>
+                <textarea
+                  name="message"
+                  maxLength={4000}
+                  onChange={(event) =>
+                    event.target.setCustomValidity(
+                      event.target.value.trim() ? '' : t({ sk: 'Napíšte správu.', en: 'Enter a message.' }),
+                    )
+                  }
+                  required
+                  rows={4}
+                  className={inputCls + ' resize-y'}
+                  placeholder={t({
+                    sk: 'Máme pozemok pri Košiciach a plánujeme…',
+                    en: 'We have a plot near Košice and plan to…',
+                  })}
+                />
+              </Field>
+            </div>
+            <div className="flex flex-wrap items-center gap-6 md:col-span-2">
+              <CTAButton disabled={status === 'sending'}>
+                {status === 'sending'
+                  ? t({ sk: 'Odosielam…', en: 'Sending…' })
+                  : t({ sk: 'Odoslať správu', en: 'Send message' })}
+              </CTAButton>
+              {status === 'error' && (
+                <p role="alert" className="text-sm">
+                  {t({
+                    sk: 'Správu sa nepodarilo odoslať. Skúste to znova alebo napíšte na ',
+                    en: 'Your message could not be sent. Please try again or email ',
+                  })}
+                  <a href={'mailto:' + SITE.email} className="underline">
+                    {SITE.email}
+                  </a>
+                  .
+                </p>
+              )}
+            </div>
+            <p className="text-[13px] text-paper/70 md:col-span-2">
+              {t({
+                sk: 'Údaje použijeme len na odpoveď na váš dopyt. ',
+                en: 'We use your details only to reply to your enquiry. ',
+              })}
+              <Link to="/ochrana-sukromia" className="underline underline-offset-2">
+                {t(labels.privacy)}
+              </Link>
+            </p>
+          </form>
+        )}
       </Container>
     </section>
   );

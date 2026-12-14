@@ -1,99 +1,61 @@
 import { Link } from 'react-router-dom';
 import { CONSENT_OPEN_EVENT } from '../analytics';
-import { Container, LogoLink } from './ui';
 import { SITE } from '../data/site';
-
-const NAV = [
-  { label: 'Projekty', hash: 'projekty' },
-  { label: 'Služby', hash: 'sluzby' },
-  { label: 'Proces', hash: 'proces' },
-  { label: 'Ateliér', hash: 'atelier' },
-  { label: 'Kontakt', hash: 'kontakt' },
-];
+import { useLanguage } from '../hooks/useLanguage';
+import { labels, sections } from '../data/translations';
+import { Arrow, Container, LogoLink } from './ui';
 
 export default function Footer() {
+  const { t, projects } = useLanguage();
   return (
-    <footer className="border-t border-paper/10 bg-ink pb-[calc(7rem+env(safe-area-inset-bottom))] text-paper md:pb-10">
-      <Container className="pt-16">
-        <div className="grid grid-cols-12 gap-y-12">
-          <div className="col-span-12 md:col-span-4">
-            <LogoLink />
-            <p className="mt-6 max-w-[36ch] text-[14px] leading-relaxed text-paper/55">
-              Architektonický ateliér pre rodinné domy, interiéry a rekonštrukcie.
-            </p>
-          </div>
-          <div className="col-span-6 md:col-span-3 md:col-start-6">
-            <h4 className="label-paper mb-5">Menu</h4>
-            <ul className="space-y-1">
-              {NAV.map((n) => (
-                <li key={n.hash}>
-                  <a
-                    href={`/#${n.hash}`}
-                    className="inline-block py-2.5 font-disp text-[14px] text-paper/75 transition-colors hover:text-acc"
-                  >
-                    {n.label}
-                  </a>
-                </li>
+    <footer className="bg-ink pb-[max(1.5rem,env(safe-area-inset-bottom))] text-paper">
+      <Container>
+        <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-7 border-y border-paper/25 py-10 md:py-14">
+          <LogoLink />
+          <nav
+            className="flex flex-wrap gap-x-6 text-[15px]"
+            aria-label={t({ sk: 'Pätička', en: 'Footer' })}
+          >
+            {sections
+              .filter((s) => projects.length || s.id !== 'projekty')
+              .map((s) => (
+                <Link key={s.id} className="py-3 hover:underline" to={'/#' + s.id}>
+                  {t(s)}
+                </Link>
               ))}
-            </ul>
-          </div>
-          <div className="col-span-6 md:col-span-4 md:col-start-9">
-            <h4 className="label-paper mb-5">Kontakt</h4>
-            <ul className="space-y-1 text-[14px] text-paper/75">
-              <li>
-                <a href={SITE.phoneHref} className="inline-block py-2.5 transition-colors hover:text-acc">
-                  {SITE.phoneDisplay}
-                </a>
-              </li>
-              <li>
-                <a href={`mailto:${SITE.email}`} className="inline-block py-2.5 transition-colors hover:text-acc">
-                  {SITE.email}
-                </a>
-              </li>
-              <li className="py-2.5 text-paper/55">{SITE.cities}</li>
-              <li className="flex flex-wrap gap-x-6">
-                <a
-                  href={SITE.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block whitespace-nowrap py-2.5 transition-colors hover:text-acc"
-                >
-                  Instagram ↗
-                </a>
-                <a
-                  href={SITE.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block whitespace-nowrap py-2.5 transition-colors hover:text-acc"
-                >
-                  Facebook ↗
-                </a>
-              </li>
-            </ul>
+            <Link to="/#proces" className="py-3 hover:underline">
+              {t(labels.process)}
+            </Link>
+          </nav>
+          <div className="flex gap-7">
+            {[
+              ['Instagram', SITE.instagram],
+              ['Facebook', SITE.facebook],
+            ].map(([label, url]) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1 py-3 text-sm hover:underline"
+              >
+                {label} <Arrow className="-rotate-45" />
+              </a>
+            ))}
           </div>
         </div>
-
-        <div
-          aria-hidden
-          className="wordmark-outline mt-16 select-none text-center font-disp text-[clamp(4.5rem,16.5vw,15rem)] leading-[0.85] tracking-[0.03em]"
-        >
-          ARHOS
-        </div>
-
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-paper/10 pt-6 md:flex-row md:items-center">
-          <p className="label-paper !tracking-[0.18em]">
-            © 2026 ARHOS ateliér — všetky práva vyhradené
-          </p>
-          <div className="flex gap-6">
-            <Link to="/ochrana-sukromia" className="hit label-paper !tracking-[0.18em] transition-colors hover:!text-acc">
-              Ochrana súkromia
+        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 pt-6 text-[13px] text-paper/75">
+          <p>© {new Date().getFullYear()} ARHOS</p>
+          <div className="flex flex-wrap gap-x-6">
+            <Link to="/ochrana-sukromia" className="py-3 hover:underline">
+              {t(labels.privacy)}
             </Link>
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
-              className="hit label-paper cursor-pointer !tracking-[0.18em] transition-colors hover:!text-acc"
+              className="cursor-pointer py-3 hover:underline"
             >
-              Nastavenia cookies
+              {t(labels.settings)}
             </button>
           </div>
         </div>

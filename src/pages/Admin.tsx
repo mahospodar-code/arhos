@@ -1,403 +1,756 @@
-import { useEffect, useState } from 'react';
-import { Container, CTAButton } from '../components/ui';
-import raw from '../data/projects.json';
+import { useEffect, useRef, useState } from 'react';
+import { Icon, Details, Modal, Thumbnail } from '../admin/Controls';
+import { Photos } from '../admin/Photos';
+import { fingerprint, Media, prepare, readDraft, writeDraft } from '../admin/draft';
+import {
+  api,
+  ApiError,
+  changeImages,
+  localMode,
+  localPortfolio,
+  message,
+  newProject,
+  renameImages,
+  validate,
+  type Portfolio,
+} from '../admin/model';
+import { Logo } from '../components/ui';
+import { englishProject, LanguageProvider, useLanguage } from '../hooks/useLanguage';
+import { photo } from '../data/photos';
 import type { Project } from '../data/site';
+import { ProjectArticle } from './Project';
+import '../admin/admin.css';
 
-const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined;
-const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined;
+type Panel = 'preview' | 'publish' | 'remove' | 'discard' | 'logout' | null;
 
-const CATEGORIES = ['Rezidenčné', 'Interiéry', 'Komerčné', 'Iné'];
-
-// Admin pracuje so zoznamom projektov zabaleným do konkrétneho nasadenia a publikuje ho do main.
-// Na preview/staršom nasadení by tak mohol prepísať projekty pridané medzitým na produkcii.
-const PRODUCTION_HOST = 'www.arhos.sk';
-const canPublish = () => window.location.hostname === PRODUCTION_HOST;
-
-const emptyProject = (): Project => ({
-  id: Math.max(0, ...projectsFromStorage().map((p) => p.id)) + 1,
-  title: '',
-  category: CATEGORIES[0],
-  location: '',
-  year: String(new Date().getFullYear()),
-  area: '',
-  cover: 0,
-  images: [],
-  description: '',
-});
-
-function projectsFromStorage(): Project[] {
-  return (raw as { sk: Project[] }).sk;
-}
-
-const inputCls =
-  'w-full min-w-0 rounded border border-line bg-paper px-3 py-2 text-base text-ink pointer-fine:text-[14px] focus:border-acc focus:outline-none';
-const labelCls = 'label mb-1 block !text-[10px]';
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Preview({ project, close }: { project: Project; close: () => void }) {
+  const { language, setLanguage } = useLanguage();
   return (
-    <label className="block min-w-0">
-      <span className={labelCls}>{label}</span>
-      {children}
-    </label>
+    <Modal
+      wide
+      title="Náhľad projektu"
+      close={close}
+      actions={
+        <div role="group" aria-label="Jazyk náhľadu" className="flex">
+          {(['sk', 'en'] as const).map((lang) => (
+            <button
+              key={lang}
+              aria-pressed={lang === language}
+              onClick={() => setLanguage(lang)}
+              className="icon-btn text-sm uppercase aria-pressed:underline underline-offset-4"
+            >
+              {lang}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <div lang={language}>
+        <ProjectArticle project={language === 'sk' ? project : englishProject(project)} preview />
+      </div>
+    </Modal>
   );
 }
 
-function ImageRow({
-  url,
-  isCover,
-  onMakeCover,
-  onRemove,
-  onMove,
-}: {
-  url: string;
-  isCover: boolean;
-  onMakeCover: () => void;
-  onRemove: () => void;
-  onMove: (dir: -1 | 1) => void;
-}) {
-  return (
-    <div className={`flex items-center gap-3 border p-2 ${isCover ? 'border-acc' : 'border-line'}`}>
-      <img src={url} alt="" className="h-14 w-14 shrink-0 bg-paper2 object-cover" />
-      <span className="flex-1 truncate text-[11px] text-mut">{url}</span>
-      {isCover ? (
-        <span className="label !text-acc shrink-0">titulná</span>
-      ) : (
-        <button
-          type="button"
-          onClick={onMakeCover}
-          className="label shrink-0 cursor-pointer hover:!text-acc"
-        >
-          nastaviť ako titulnú
-        </button>
-      )}
-      <button type="button" onClick={() => onMove(-1)} className="shrink-0 cursor-pointer px-1 text-mut hover:text-ink">
-        ↑
-      </button>
-      <button type="button" onClick={() => onMove(1)} className="shrink-0 cursor-pointer px-1 text-mut hover:text-ink">
-        ↓
-      </button>
-      <button
-        type="button"
-        onClick={onRemove}
-        className="shrink-0 cursor-pointer px-1 text-mut hover:text-red-600"
-      >
-        odstrániť
-      </button>
-    </div>
-  );
-}
+function Studio({ initial, leave }: { initial: Portfolio; leave: (reason?: string) => void }) {
+  const [base, setBase] = useState(initial);
+  const [projects, setProjects] = useState(initial.projects);
+  const [selected, setSelected] = useState(initial.projects[0]?.id ?? 0);
+  const [tab, setTab] = useState<'photos' | 'details'>('photos');
+  const [panel, setPanel] = useState<Panel>(null);
+  const [menu, setMenu] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [progress, setProgress] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [saved, setSaved] = useState<'saving' | 'saved' | 'failed'>('saved');
+  const [stale, setStale] = useState(false);
+  const [undo, setUndo] = useState<{ projects: Project[]; selected: number } | null>(null);
+  const [media] = useState(() => new Media());
+  const nextId = useRef(Math.max(0, ...initial.projects.map((p) => p.id)) + 1);
+  const current = projects.find((p) => p.id === selected) ?? projects[0];
+  const dirty = projects !== base.projects;
+  const pending = Object.keys(media.used(projects)).length;
+  const problem = validate(projects);
+  const saveSequence = useRef(0);
 
-function ProjectEditor({
-  project,
-  onChange,
-  onDelete,
-}: {
-  project: Project;
-  onChange: (p: Project) => void;
-  onDelete: () => void;
-}) {
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [open, setOpen] = useState(!project.title);
+  useEffect(() => {
+    let active = true;
+    let release: (() => void) | undefined;
+    const load = () =>
+      readDraft()
+        .then((draft) => {
+          if (!active || !draft) return;
+          const restored = media.restore(draft);
+          nextId.current = Math.max(nextId.current, ...restored.map((p) => p.id + 1));
+          setProjects(restored);
+          setSelected(draft.selected);
+          setStale(draft.version !== initial.version);
+          setNotice('Obnovili sme rozpracovaný koncept z tohto prehliadača.');
+        })
+        .catch(() => {
+          if (active) setSaved('failed');
+        })
+        .finally(() => {
+          if (active) setReady(true);
+        });
+    // One editor per browser profile, so two open tabs cannot trample a shared draft.
+    if (navigator.locks) {
+      navigator.locks
+        .request('arhos-portfolio', { ifAvailable: true }, (lock) => {
+          if (!active) return;
+          if (!lock) {
+            setLocked(true);
+            return;
+          }
+          void load();
+          return new Promise<void>((resolve) => {
+            release = resolve;
+          });
+        })
+        .catch(() => {
+          if (active) void load();
+        });
+    } else void load();
+    return () => {
+      active = false;
+      release?.();
+      media.release();
+    };
+  }, [initial, media]);
 
-  const set = <K extends keyof Project>(key: K, value: Project[K]) =>
-    onChange({ ...project, [key]: value });
+  useEffect(() => {
+    if (!ready || stale || busy) return;
+    const seq = ++saveSequence.current;
+    if (!dirty) return;
+    setSaved('saving');
+    const draft = { version: base.version, projects, selected, files: media.used(projects) };
+    writeDraft(draft)
+      .then(() => {
+        if (seq === saveSequence.current) setSaved('saved');
+      })
+      .catch(() => {
+        if (seq === saveSequence.current) setSaved('failed');
+      });
+  }, [ready, dirty, projects, selected, stale, base, media, busy]);
 
-  const uploadFile = async (file: File) => {
-    if (!CLOUD_NAME || !UPLOAD_PRESET) {
-      setUploadError('Cloudinary nie je nakonfigurované (VITE_CLOUDINARY_* premenné).');
+  useEffect(() => {
+    if (!busy && !saving && (!dirty || saved === 'saved')) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, busy, saving, saved]);
+
+  function edit(list: Project[]) {
+    setUndo(null);
+    media.release(list);
+    setNotice('');
+    setError('');
+    setProjects(list);
+  }
+
+  function change(patch: Partial<Project>) {
+    edit(
+      projects.map((p) =>
+        p.id === current.id ? { ...p, ...patch } : patch.featured ? { ...p, featured: false } : p,
+      ),
+    );
+  }
+
+  function choose(id: number, details = false) {
+    setSelected(id);
+    setMenu(false);
+    setTab(details ? 'details' : 'photos');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  function create() {
+    const p = newProject(nextId.current++);
+    edit([...projects, p]);
+    choose(p.id, true);
+  }
+  function removePhoto(url: string) {
+    const next = changeImages(
+      current,
+      current.images.filter((src) => src !== url),
+    );
+    setUndo({ projects, selected });
+    setProjects(projects.map((p) => (p === current ? next : p)));
+    setNotice('Fotografia bola odstránená z galérie.');
+  }
+  function removeProject() {
+    const list = projects.filter((p) => p !== current);
+    setUndo({ projects, selected });
+    setProjects(list);
+    choose(list[0]?.id ?? 0);
+    setPanel(null);
+    setNotice('Projekt bol odstránený z konceptu.');
+  }
+
+  async function add(files: File[]) {
+    if (!files.length || busy || saving || stale) return;
+    if (files.length + current.images.length > 100) {
+      setError('Do projektu sa zmestí ešte ' + (100 - current.images.length) + ' fotografií.');
       return;
     }
-    setUploading(true);
-    setUploadError(null);
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setUndo(null);
+    const failures: string[] = [];
+    const added: string[] = [];
+    const hashes = new Set<string>();
     try {
-      const form = new FormData();
-      form.append('file', file);
-      form.append('upload_preset', UPLOAD_PRESET);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-        method: 'POST',
-        body: form,
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || 'Nahratie zlyhalo');
-      set('images', [...project.images, json.secure_url as string]);
-    } catch (e) {
-      setUploadError(e instanceof Error ? e.message : 'Nahratie zlyhalo');
+      for (const blob of Object.values(media.used([current]))) hashes.add(await fingerprint(blob));
+      for (const [i, file] of files.entries()) {
+        setProgress('Spracúvam ' + (i + 1) + ' z ' + files.length);
+        try {
+          const blob = await prepare(file);
+          const hash = await fingerprint(blob);
+          if (hashes.has(hash) || current.images.some((url) => url.includes('/' + hash + '.')))
+            throw new Error('Rovnaká fotografia už bola pridaná.');
+          hashes.add(hash);
+          const url = media.add(blob);
+          added.push(url);
+          setProjects((prev) =>
+            prev.map((p) => (p.id === current.id ? { ...p, images: [...p.images, url] } : p)),
+          );
+        } catch (err) {
+          failures.push(file.name + ' – ' + (err instanceof Error ? err.message : 'Spracovanie zlyhalo.'));
+        }
+      }
+    } catch {
+      failures.push('Kontrola fotografií zlyhala. Skúste znova.');
     } finally {
-      setUploading(false);
+      if (added.length)
+        setNotice(
+          'Pridané fotografie: ' + added.length + '. Na server sa odošlú až po potvrdení publikovania.',
+        );
+      setError(failures.join('\n'));
+      setBusy(false);
+      setProgress('');
     }
-  };
+  }
 
-  const moveImage = (idx: number, dir: -1 | 1) => {
-    const next = [...project.images];
-    const j = idx + dir;
-    if (j < 0 || j >= next.length) return;
-    [next[idx], next[j]] = [next[j], next[idx]];
-    let cover = project.cover ?? 0;
-    if (cover === idx) cover = j;
-    else if (cover === j) cover = idx;
-    onChange({ ...project, images: next, cover });
-  };
+  async function discard() {
+    try {
+      setSaving(true);
+      const latest = localMode ? localPortfolio() : await api<Portfolio>('load');
+      await writeDraft();
+      ++saveSequence.current;
+      setSaved('saved');
+      media.release();
+      setBase(latest);
+      setProjects(latest.projects);
+      choose(latest.projects[0]?.id ?? 0);
+      setStale(false);
+      setUndo(null);
+      setNotice('Koncept bol zahodený.');
+      setError('');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) leave(e.message);
+      else setError(message(e));
+    } finally {
+      setPanel(null);
+      setSaving(false);
+    }
+  }
 
-  const removeImage = (idx: number) => {
-    const next = project.images.filter((_, i) => i !== idx);
-    let cover = project.cover ?? 0;
-    if (idx < cover) cover -= 1;
-    else if (idx === cover) cover = 0;
-    onChange({ ...project, images: next, cover });
-  };
+  async function publish() {
+    if (localMode || !dirty || problem || saving || stale) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    setUndo(null);
+    let list = projects;
+    try {
+      const latest = await api<Portfolio>('load');
+      if (latest.version !== base.version) throw new ApiError(409, 'Portfólio sa medzičasom zmenilo.');
+      const files = Object.entries(media.used(list));
+      for (const [i, [url, blob]] of files.entries()) {
+        setProgress('Nahrávam fotografiu ' + (i + 1) + ' z ' + files.length);
+        const result = await api<{ url: string }>('upload', blob);
+        list = renameImages(list, new Map([[url, result.url]]));
+        setProjects(list);
+      }
+      const issue = validate(list);
+      if (issue) throw new ApiError(422, issue);
+      setProgress('Ukladám portfólio…');
+      const result = await api<{ version: string }>('publish', { version: base.version, projects: list });
+      setBase({ ...latest, projects: list, version: result.version });
+      media.release();
+      ++saveSequence.current;
+      try {
+        await writeDraft();
+        setSaved('saved');
+      } catch {
+        setError('Zmeny sú na GitHube, ale prehliadač neodstránil starý koncept.');
+      }
+      setNotice('GitHub prijal zmeny. Po úspešnom nasadení na Verceli sa zobrazia na webe.');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        leave(e.message);
+        return;
+      }
+      if (e instanceof ApiError && e.status === 409) setStale(true);
+      setError(message(e));
+    } finally {
+      setProgress('');
+      setPanel(null);
+      setSaving(false);
+    }
+  }
 
-  return (
-    <div className="border border-line">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 bg-paper2/50 px-5 py-4 text-left"
-      >
-        <span className="font-disp text-lg">
-          {project.title || <em className="text-mut not-italic">(nový projekt)</em>}
-        </span>
-        <span className="label">
-          #{project.id} · {project.images.length} fotiek
-        </span>
-      </button>
-      {open && (
-      <div className="flex w-full min-w-0 flex-col gap-5 p-6">
-        <div className="grid w-full min-w-0 gap-5 sm:grid-cols-2">
-          <Field label="Názov * (max. 80 znakov)">
-            <input
-              className={inputCls}
-              maxLength={80}
-              value={project.title}
-              onChange={(e) => set('title', e.target.value)}
-            />
-          </Field>
-          <Field label="Kategória">
-            <select
-              className={inputCls}
-              value={project.category}
-              onChange={(e) => set('category', e.target.value)}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Lokalita">
-            <input
-              className={inputCls}
-              value={project.location}
-              onChange={(e) => set('location', e.target.value)}
-            />
-          </Field>
-          <Field label="Rok">
-            <input
-              className={inputCls}
-              value={project.year}
-              onChange={(e) => set('year', e.target.value)}
-            />
-          </Field>
-          <Field label="Plocha (napr. 190 m²)">
-            <input
-              className={inputCls}
-              value={project.area ?? ''}
-              onChange={(e) => set('area', e.target.value)}
-            />
-          </Field>
-        </div>
+  async function logout() {
+    try {
+      await api('logout');
+      leave();
+    } catch (e) {
+      setError(message(e));
+      setPanel(null);
+    }
+  }
 
-        <label className="flex cursor-pointer items-center gap-3 text-[14px]">
-          <input
-            type="checkbox"
-            checked={!!project.featured}
-            onChange={(e) => set('featured', e.target.checked || undefined)}
-          />
-          Hlavný projekt — jeho fotka bude v úvode stránky
-        </label>
-
-        <Field label="Popis">
-          <textarea
-            rows={5}
-            className={`${inputCls} resize-y`}
-            value={project.description}
-            onChange={(e) => set('description', e.target.value)}
-          />
-        </Field>
-
-        <div>
-          <span className={labelCls}>Fotky ({project.images.length})</span>
-          <div className="flex flex-col gap-2">
-            {project.images.map((url, i) => (
-              <ImageRow
-                key={url + i}
-                url={url}
-                isCover={(project.cover ?? 0) === i}
-                onMakeCover={() => set('cover', i)}
-                onMove={(dir) => moveImage(i, dir)}
-                onRemove={() => removeImage(i)}
-              />
-            ))}
-          </div>
-          <label className="mt-3 inline-flex cursor-pointer items-center gap-3 border border-dashed border-line px-4 py-3 text-[13px] text-mut hover:border-acc hover:text-acc">
-            {uploading ? 'Nahrávam…' : '+ Nahrať fotku'}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              disabled={uploading}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) uploadFile(f);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {uploadError && <p className="mt-2 text-[13px] text-red-600">{uploadError}</p>}
-        </div>
-
-        <div className="flex justify-end border-t border-line pt-4">
-          <button
-            type="button"
-            onClick={onDelete}
-            className="label cursor-pointer !text-red-600 hover:underline"
-          >
-            Odstrániť celý projekt
+  if (locked)
+    return (
+      <main className="studio grid place-items-center p-8">
+        <div className="grid max-w-lg gap-6">
+          <Logo />
+          <h1 className="font-disp text-3xl">Portfólio už máte otvorené</h1>
+          <p>Pokračujte v pôvodnej karte alebo ju zatvorte a znovu otvorte editor tu.</p>
+          <button className="admin-btn solid" onClick={() => location.reload()}>
+            Otvoriť editor
           </button>
         </div>
+      </main>
+    );
+  if (!ready) return <p className="p-12">Otváram portfólio…</p>;
+  const projectList = (
+    <>
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h2 className="font-disp text-2xl tracking-tight">
+          Projekty <span className="align-top text-sm text-mut">({projects.length})</span>
+        </h2>
+        <button
+          className="icon-btn border border-line"
+          aria-label="Nový projekt"
+          title="Nový projekt"
+          disabled={stale || busy || saving}
+          onClick={create}
+        >
+          <Icon name="plus" />
+        </button>
       </div>
+      <div className="grid gap-1">
+        {projects.map((p) => (
+          <button
+            key={p.id}
+            className="project-choice"
+            aria-pressed={p.id === current?.id}
+            onClick={() => choose(p.id)}
+          >
+            <span className="grid h-12 w-14 shrink-0 place-items-center overflow-hidden bg-paper2">
+              <Thumbnail project={p} />
+            </span>
+            <span className="min-w-0">
+              <strong className="block truncate text-[14px] font-bold">{p.title || 'Nový projekt'}</strong>
+              <span className="mt-1 block truncate text-xs text-mut">
+                {p.featured ? 'Hlavný · ' : ''}
+                {p.images.length}{' '}
+                {p.images.length === 1
+                  ? 'snímka'
+                  : p.images.length >= 2 && p.images.length <= 4
+                    ? 'snímky'
+                    : 'snímok'}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <button className="admin-btn mt-5 w-full" disabled={stale || busy || saving} onClick={create}>
+        <Icon name="plus" />
+        Pridať projekt
+      </button>
+    </>
+  );
+
+  return (
+    <div className="studio">
+      <header className="studio-header">
+        <a href="/" aria-label="ARHOS – domov">
+          <Logo />
+        </a>
+        <div className="flex items-center gap-3 md:gap-6">
+          <a
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Otvoriť web <Icon name="external" size={16} />
+          </a>
+          {!localMode && (
+            <button
+              className="icon-btn"
+              disabled={busy || saving}
+              aria-label="Odhlásiť"
+              title="Odhlásiť"
+              onClick={() => setPanel('logout')}
+            >
+              <Icon name="exit" />
+            </button>
+          )}
+        </div>
+      </header>
+      <div className="workspace">
+        <fieldset className="studio-aside min-w-0" disabled={busy || saving}>
+          {projectList}
+        </fieldset>
+        <main className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-mut">
+            <button className="mobile-projects" disabled={busy || saving} onClick={() => setMenu(true)}>
+              Projekty ({projects.length}) <Icon name="down" size={15} />
+            </button>
+            <span className="hidden lg:block">Správa portfólia</span>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <span className="inline-flex items-center gap-1.5" role="status">
+                {dirty ? (
+                  saved === 'failed' ? (
+                    'Koncept neuložený'
+                  ) : saved === 'saving' ? (
+                    'Ukladám…'
+                  ) : stale ? (
+                    'Staršia verzia'
+                  ) : (
+                    <>
+                      <Icon name="check" size={15} />
+                      Koncept v prehliadači
+                    </>
+                  )
+                ) : localMode ? (
+                  'Lokálny náhľad · bez publikovania'
+                ) : (
+                  'Bez zmien'
+                )}
+              </span>
+              {dirty && (
+                <button
+                  className="min-h-11 underline underline-offset-4"
+                  disabled={busy || saving}
+                  onClick={() => setPanel('discard')}
+                >
+                  Zahodiť
+                </button>
+              )}
+            </div>
+          </div>
+          {saved === 'failed' && (
+            <p role="alert" className="studio-alert">
+              Prehliadač neuložil koncept. Pred zatvorením okna skontrolujte voľný priestor a nastavenia
+              úložiska.
+            </p>
+          )}
+          {stale && (
+            <p role="alert" className="studio-alert">
+              Na serveri už je novšia verzia. Tento koncept ostal na zariadení. Pred jeho zahodením si
+              skopírujte potrebné zmeny.
+            </p>
+          )}
+          {notice && (
+            <div className="studio-note" role="status">
+              {notice}
+              {undo && (
+                <button
+                  className="ml-3 inline-flex items-center gap-2 font-semibold underline"
+                  disabled={busy || stale}
+                  onClick={() => {
+                    setProjects(undo.projects);
+                    choose(undo.selected);
+                    setUndo(null);
+                    setNotice('');
+                  }}
+                >
+                  <Icon name="undo" size={15} />
+                  Späť
+                </button>
+              )}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="studio-alert whitespace-pre-line">
+              {error}
+            </p>
+          )}
+          {current ? (
+            <>
+              <div className="studio-title">
+                <h1 className="min-w-0 font-disp text-[clamp(2rem,3.55vw,4.4rem)] leading-[1.05] tracking-[-.045em] [overflow-wrap:anywhere]">
+                  {current.title || 'Nový projekt'}
+                </h1>
+                <div className="studio-actions">
+                  <button
+                    className="admin-btn"
+                    disabled={!current.images.length || busy}
+                    onClick={() => setPanel('preview')}
+                  >
+                    <Icon name="eye" />
+                    Náhľad
+                  </button>
+                  <button
+                    className="admin-btn solid"
+                    disabled={busy || saving || stale || (!dirty && !localMode)}
+                    onClick={() => setPanel('publish')}
+                  >
+                    Publikovať <Icon name="forward" />
+                  </button>
+                </div>
+              </div>
+              <div className="studio-tabs">
+                <button aria-pressed={tab === 'photos'} disabled={busy} onClick={() => setTab('photos')}>
+                  Fotografie ({current.images.length})
+                </button>
+                <button aria-pressed={tab === 'details'} disabled={busy} onClick={() => setTab('details')}>
+                  Údaje projektu
+                </button>
+              </div>
+              <fieldset disabled={busy || stale || saving} className="min-w-0">
+                {tab === 'photos' ? (
+                  <Photos
+                    key={current.id}
+                    project={current}
+                    change={change}
+                    remove={removePhoto}
+                    busy={busy || stale || saving}
+                    progress={progress}
+                    add={add}
+                  />
+                ) : (
+                  <Details
+                    project={current}
+                    change={change}
+                    remove={() => setPanel('remove')}
+                    projects={projects}
+                    reorder={edit}
+                  />
+                )}
+              </fieldset>
+            </>
+          ) : (
+            <button className="admin-btn solid mt-10" disabled={stale || busy || saving} onClick={create}>
+              Pridať prvý projekt
+            </button>
+          )}
+        </main>
+      </div>
+      {menu && (
+        <Modal title="Portfólio" close={() => setMenu(false)}>
+          <div className="p-5">{projectList}</div>
+        </Modal>
+      )}
+      {panel === 'preview' && current && <Preview project={current} close={() => setPanel(null)} />}
+      {panel === 'publish' && (
+        <Modal title="Publikovanie portfólia" locked={saving} close={() => setPanel(null)}>
+          <div className="grid gap-5 p-6 md:p-8">
+            <p>
+              Počet projektov na webe po úprave bude {projects.length}. Nové fotografie na nahratie:{' '}
+              {pending}.
+            </p>
+            {base.projects
+              .filter((p) => !projects.some((x) => x.id === p.id))
+              .map((p) => (
+                <p key={p.id} className="text-accdeep">
+                  Odstráni sa projekt „{p.title}“.
+                </p>
+              ))}
+            {problem && (
+              <p role="alert" className="studio-alert">
+                {problem}
+              </p>
+            )}
+            {localMode ? (
+              <p className="text-mut">
+                Lokálny náhľad ukladá koncepty iba do tohto prehliadača. Živé portfólio sa tu nedá zmeniť.
+              </p>
+            ) : pending > 0 && !base.uploadsReady ? (
+              <p role="alert">Na serveri chýbajú kľúče Cloudinary. Fotografie zostanú v koncepte.</p>
+            ) : (
+              <p className="text-mut">
+                Fotografie sa uložia na Cloudinary. Potvrdením odošlete všetky zmeny do verejného repozitára
+                a spustíte nasadenie webu.
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-3">
+              <button className="admin-btn" disabled={saving} onClick={() => setPanel(null)}>
+                {localMode ? 'Späť do editora' : 'Zrušiť'}
+              </button>
+              {!localMode && (
+                <button
+                  className="admin-btn solid"
+                  disabled={saving || !!problem || (pending > 0 && !base.uploadsReady)}
+                  onClick={publish}
+                >
+                  {saving ? progress || 'Kontrolujem verziu…' : 'Potvrdiť publikovanie'}
+                </button>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
+      {(panel === 'remove' || panel === 'discard' || panel === 'logout') && (
+        <Modal
+          title={
+            panel === 'remove'
+              ? 'Odstrániť projekt?'
+              : panel === 'logout'
+                ? 'Odhlásiť sa?'
+                : 'Zahodiť celý koncept?'
+          }
+          close={() => setPanel(null)}
+          locked={saving}
+        >
+          <div className="grid gap-6 p-6 md:p-8">
+            <p>
+              {panel === 'remove'
+                ? 'Projekt „' +
+                  (current?.title || 'Nový projekt') +
+                  '“ sa z webu odstráni až po publikovaní.'
+                : panel === 'logout'
+                  ? dirty
+                    ? 'Koncept zostane v tomto prehliadači aj po odhlásení.'
+                    : 'Ukončíte prihlásenie v tomto prehliadači.'
+                  : 'Všetky nepublikované úpravy aj nové fotografie v tomto prehliadači sa odstránia.'}
+            </p>
+            <div className="flex flex-wrap justify-end gap-3">
+              <button className="admin-btn" disabled={saving} onClick={() => setPanel(null)}>
+                Zrušiť
+              </button>
+              <button
+                className="admin-btn solid"
+                disabled={saving}
+                onClick={panel === 'remove' ? removeProject : panel === 'logout' ? logout : discard}
+              >
+                {panel === 'remove' ? 'Odstrániť' : panel === 'logout' ? 'Odhlásiť' : 'Zahodiť koncept'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );
 }
 
 export default function Admin() {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem('arhos_admin') === '1');
-  const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
-
-  const [projects, setProjects] = useState<Project[]>(() =>
-    projectsFromStorage().map((p) => ({ ...p })),
-  );
-  const [status, setStatus] = useState<'idle' | 'saving' | 'ok' | 'error'>('idle');
-  const [statusMsg, setStatusMsg] = useState('');
-
+  const [initial, setInitial] = useState<Portfolio | null>(() => (localMode ? localPortfolio() : null));
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(!localMode);
+  const production = location.origin === 'https://www.arhos.sk';
   useEffect(() => {
-    document.title = 'Admin — ARHOS ateliér';
-  }, []);
-
-  const login = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (password === import.meta.env.VITE_ADMIN_PASSWORD) {
-      sessionStorage.setItem('arhos_admin', '1');
-      setAuthed(true);
-      setLoginError(null);
-    } else {
-      setLoginError('Nesprávne heslo.');
-    }
-  };
-
-  const publish = async () => {
-    if (!canPublish()) return;
-    setStatus('saving');
-    setStatusMsg('');
-    try {
-      const res = await fetch('/api/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, projects }),
+    document.title = 'Správa portfólia | ARHOS';
+    if (!production) return;
+    let active = true;
+    api<Portfolio>('load')
+      .then((data) => {
+        if (active) setInitial(data);
+      })
+      .catch((e) => {
+        if (active && (!(e instanceof ApiError) || e.status !== 401)) setError(message(e));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Publikovanie zlyhalo');
-      setStatus('ok');
-      setStatusMsg(json.message || 'Publikované.');
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function login(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const password = new FormData(form).get('password');
+    form.reset();
+    setLoading(true);
+    setError('');
+    try {
+      await api('login', { password });
+      setInitial(await api<Portfolio>('load'));
     } catch (e) {
-      setStatus('error');
-      setStatusMsg(e instanceof Error ? e.message : 'Publikovanie zlyhalo');
+      setError(message(e));
+    } finally {
+      setLoading(false);
     }
-  };
-
-  if (!authed) {
-    return (
-      <Container className="flex min-h-dvh max-w-md items-center">
-        <form onSubmit={login} className="w-full">
-          <span className="label">Admin</span>
-          <h1 className="mt-3 font-disp text-3xl">Prihlásenie</h1>
-          <input
-            type="password"
-            autoFocus
-            className={`${inputCls} mt-6`}
-            placeholder="Heslo"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {loginError && <p className="mt-2 text-[13px] text-red-600">{loginError}</p>}
-          <button type="submit" className="mt-4 w-full cursor-pointer bg-ink px-6 py-3 text-paper">
-            Vstúpiť
-          </button>
-        </form>
-      </Container>
-    );
   }
-
-  return (
-    <Container className="max-w-4xl pt-[130px] pb-32">
-      <div className="flex items-baseline justify-between border-b border-line pb-5">
-        <div>
-          <span className="label">Admin</span>
-          <h1 className="mt-2 font-disp text-3xl">Projekty</h1>
+  if (!production && !localMode)
+    return (
+      <div className="studio grid place-items-center p-8">
+        <div className="grid gap-6">
+          <Logo />
+          <p>Správa portfólia je dostupná iba na oficiálnej stránke.</p>
+          <a className="admin-btn solid" href="https://www.arhos.sk/admin" rel="noreferrer">
+            Otvoriť www.arhos.sk/admin
+          </a>
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            setProjects((prev) => [...prev, emptyProject()])
-          }
-          className="label cursor-pointer hover:!text-acc"
+      </div>
+    );
+  if (initial)
+    return (
+      <LanguageProvider preview>
+        <Studio
+          initial={initial}
+          leave={(reason) => {
+            setInitial(null);
+            setError(reason || '');
+          }}
+        />
+      </LanguageProvider>
+    );
+  return (
+    <div className="studio grid min-h-dvh md:grid-cols-2">
+      <div className="relative hidden bg-paper2 md:block">
+        <img
+          {...photo(localPortfolio().projects[0]?.images[2] || '/images/hero_architecture.jpg', '50vw')}
+          className="absolute inset-0 size-full object-cover"
+          alt=""
+        />
+      </div>
+      <div className="grid place-items-center p-6">
+        <form
+          method="post"
+          action="/api/login"
+          className="admin-fields grid w-full max-w-[390px] gap-7"
+          onSubmit={login}
         >
-          + Nový projekt
-        </button>
+          <a href="/">
+            <Logo />
+          </a>
+          <h1 className="mt-7 font-disp text-[2.8rem] leading-none tracking-[-.045em]">Správa portfólia</h1>
+          <label>
+            Heslo
+            <input
+              name="password"
+              autoComplete="current-password"
+              type="password"
+              required
+              maxLength={512}
+              disabled={loading}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-sm text-accdeep">
+              {error}
+            </p>
+          )}
+          <button className="admin-btn solid" disabled={loading}>
+            {loading ? 'Overujem…' : 'Prihlásiť sa'} <Icon name="forward" />
+          </button>
+          <a href="/" className="text-sm text-mut underline underline-offset-4">
+            Späť na web
+          </a>
+        </form>
       </div>
-
-      <div className="mt-8 flex flex-col gap-4">
-        {projects.map((p, i) => (
-          <ProjectEditor
-            key={p.id}
-            project={p}
-            onChange={(np) =>
-              setProjects((prev) =>
-                prev.map((x, j) => {
-                  if (j === i) return np;
-                  if (!np.featured || !x.featured) return x;
-                  // hlavný môže byť len jeden
-                  const { featured: _, ...rest } = x;
-                  return rest;
-                }),
-              )
-            }
-            onDelete={() => {
-              if (confirm(`Naozaj odstrániť projekt "${p.title || p.id}"?`)) {
-                setProjects((prev) => prev.filter((_, j) => j !== i));
-              }
-            }}
-          />
-        ))}
-      </div>
-
-      {!canPublish() && (
-        <p role="alert" className="mt-8 border border-acc p-4 text-[14px] text-ink">
-          Toto je náhľad ({window.location.hostname}), nie www.arhos.sk. Publikovanie je tu vypnuté,
-          aby sa neprepísali projekty pridané na živom webe.
-        </p>
-      )}
-
-      <div className="sticky bottom-6 mt-10 flex items-center gap-5 border border-line bg-paper p-5 shadow-lg">
-        <CTAButton variant="ink" disabled={!canPublish()}>
-          <span onClick={publish} className="contents">
-            {status === 'saving' ? 'Publikujem…' : 'Publikovať zmeny'}
-          </span>
-        </CTAButton>
-        {status === 'ok' && <p className="text-[13px] text-acc">{statusMsg}</p>}
-        {status === 'error' && <p className="text-[13px] text-red-600">{statusMsg}</p>}
-      </div>
-    </Container>
+    </div>
   );
 }

@@ -1,88 +1,53 @@
-import { Container, Quiet, Reveal, SectionHead } from './ui';
-
-const VALUES = [
-  'Logika dispozície',
-  'Prirodzené svetlo',
-  'Trvácne materiály',
-  'Detail, ktorý cítiť',
-];
-
-const FAQ = [
-  {
-    q: 'Koľko stojí projekt rodinného domu?',
-    a: 'Cena závisí od veľkosti a zložitosti zadania. Po úvodnej konzultácii dostanete konkrétnu ponuku s pevným rozsahom — vopred a bez záväzkov.',
-  },
-  {
-    q: 'Ako dlho trvá návrh domu?',
-    a: 'Štúdia obvykle niekoľko týždňov, kompletná dokumentácia s povoleniami niekoľko mesiacov. Presný harmonogram si povieme hneď na začiatku.',
-  },
-  {
-    q: 'Vybavíte aj stavebné povolenie?',
-    a: 'Áno. Inžiniering a komunikáciu s úradmi preberáme za vás — od vyjadrení správcov sietí až po právoplatné stavebné povolenie.',
-  },
-  {
-    q: 'Navrhujete aj samostatné interiéry?',
-    a: 'Áno, interiér riešime aj bez projektu domu — od dispozície cez materiály po výkresy atypického nábytku pre stolárov.',
-  },
-  {
-    q: 'Kde pôsobíte?',
-    a: 'Michalovce, Košice a Bratislava sú náš domáci región, po dohode pracujeme po celom Slovensku.',
-  },
-];
+import { Link } from 'react-router-dom';
+import { caption, photo, photoId } from '../data/photos';
+import { sections } from '../data/translations';
+import { useLanguage } from '../hooks/useLanguage';
+import { Arrow, Container, Reveal } from './ui';
 
 export default function Atelier() {
+  const { t, projects } = useLanguage();
+  const detail = projects.flatMap((p) => p.images).find((src) => photoId(src) === 'ejl0lhplyjcctv2gm04k');
   return (
-    <section id="atelier" className="scroll-mt-20 bg-paper2/50 py-24 md:py-32">
-      <Container>
-        <SectionHead
-          label="Ateliér"
-          title={
-            <>
-              Racionálna architektúra. Autentický interiér. <Quiet>Nadčasový dizajn.</Quiet>
-            </>
+    <section id="atelier" className="page-section bg-paper2/70">
+      <Container className="grid items-center gap-y-12 md:grid-cols-12 md:gap-x-[3vw]">
+        <Reveal
+          className={
+            detail ? 'md:col-span-6 md:col-start-7 md:row-start-1' : 'md:col-span-8 md:col-start-2'
           }
-        />
-        <div className="mt-16 grid grid-cols-12 gap-y-14 md:gap-x-10">
-          <div className="col-span-12 lg:col-span-5">
-            <Reveal>
-              <p className="max-w-[48ch] text-[16.5px] leading-relaxed text-ink/80">
-                Sme architektonický ateliér pôsobiaci v Michalovciach, Košiciach a Bratislave.
-                Uprednostňujeme overené princípy pred krátkodobým efektom — tvoríme architektúru
-                postavenú na logike, trvácnych materiáloch a prirodzenom svetle.
-              </p>
-              <p className="mt-6 font-disp text-xl leading-snug text-ink">
-                Kvalitný priestor nepotrebuje vysvetľovanie. Stačí v ňom byť.
-              </p>
-            </Reveal>
-            <Reveal className="mt-12">
-              <ul>
-                {VALUES.map((v) => (
-                  <li key={v} className="border-t border-line py-4 font-disp text-lg">
-                    {v}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          </div>
-
-          <div className="col-span-12 lg:col-span-6 lg:col-start-7">
-            <Reveal>
-              <h3 className="label mb-6">Časté otázky</h3>
-              {FAQ.map((f) => (
-                <details key={f.q} className="faq group border-t border-line">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 transition-colors hover:text-acc active:text-acc">
-                    <span className="font-disp text-[16.5px]">{f.q}</span>
-                    <span className="faq-x relative h-4 w-4 shrink-0 text-ink/50" aria-hidden>
-                      <span className="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-current" />
-                      <span className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-current" />
-                    </span>
-                  </summary>
-                  <p className="max-w-[62ch] pb-6 text-[15px] leading-relaxed text-mut">{f.a}</p>
-                </details>
-              ))}
-            </Reveal>
-          </div>
-        </div>
+        >
+          <h2 className="eyebrow">{t(sections[1])}</h2>
+          <p className="mt-9 max-w-[25ch] font-disp text-[clamp(2rem,3.35vw,4.2rem)] leading-[1.09] tracking-[-.036em]">
+            {t({
+              sk: 'V ateliéri ARHOS navrhujeme rodinné domy, rekonštrukcie a interiéry.',
+              en: 'ARHOS is an architecture studio working on houses, renovations and interiors.',
+            })}
+          </p>
+          <p className="mt-7 max-w-[49ch] text-base leading-relaxed text-mut md:text-lg">
+            {t({
+              sk: 'Pri prvej obhliadke nás zaujíma, kam ráno dopadá slnko a čo vidno od susedov. Pri prvom rozhovore zase, kde doma trávite najviac času. Oboje sa premietne už do prvej skice.',
+              en: 'On our first site visit we look at where the morning sun falls and what the neighbours can see. At our first meeting we ask where you spend most of your time at home. Both shape the first sketch.',
+            })}
+          </p>
+          <p className="mt-5 max-w-[49ch] text-base leading-relaxed text-mut md:text-lg">
+            {t({
+              sk: 'Stretnúť sa môžeme v Michalovciach, Košiciach a Bratislave. Po dohode pracujeme po celom Slovensku.',
+              en: 'We meet clients in Michalovce, Košice and Bratislava and take on projects throughout Slovakia.',
+            })}
+          </p>
+          <Link to="/#kontakt" className="text-link mt-7">
+            {t({ sk: 'Napísať do ateliéru', en: 'Contact the studio' })} <Arrow className="-rotate-45" />
+          </Link>
+        </Reveal>
+        {detail && (
+          <Reveal clip className="md:col-span-5 md:row-start-1">
+            <img
+              {...photo(detail, '(min-width: 768px) 40vw, 100vw')}
+              loading="lazy"
+              alt={t(caption(detail)!)}
+              className="aspect-square w-full object-cover md:aspect-[4/5]"
+            />
+          </Reveal>
+        )}
       </Container>
     </section>
   );
